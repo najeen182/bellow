@@ -8,17 +8,17 @@ import (
 )
 
 func TestEmailMessage(t *testing.T) {
-	e := Email{From: "bellow@example.com", To: []string{"a@example.com", "b@example.com"}}
+	e := Email{From: "bellow@example.com"}
 	m := sample(domain.StatusDegraded)
 	m.Rollout.Finished = m.At
-	msg := string(e.message(m))
+	msg := string(e.message(m, "a@example.com"))
 
 	head, body, ok := strings.Cut(msg, "\r\n\r\n")
 	if !ok {
 		t.Fatal("no blank line between headers and body")
 	}
 	for _, want := range []string{
-		"From: bellow@example.com", "To: a@example.com, b@example.com",
+		"From: bellow@example.com", "To: a@example.com",
 		"Subject: [bellow] shop degraded on prod-1", "Content-Type: text/plain; charset=utf-8",
 	} {
 		if !strings.Contains(head, want) {
@@ -33,7 +33,7 @@ func TestEmailMessage(t *testing.T) {
 func TestSubjectCannotInjectHeaders(t *testing.T) {
 	m := sample(domain.StatusHealthy)
 	m.Rollout.Project = "shop\r\nBcc: evil@example.com"
-	msg := string(Email{From: "a@example.com", To: []string{"b@example.com"}}.message(m))
+	msg := string(Email{From: "a@example.com"}.message(m, "b@example.com"))
 	head, _, _ := strings.Cut(msg, "\r\n\r\n")
 	if strings.Contains(head, "\r\nBcc:") {
 		t.Errorf("header injected:\n%s", head)

@@ -3,9 +3,9 @@ package config
 import (
 	"errors"
 	"fmt"
-	"net/mail"
 	"strings"
 
+	"github.com/najeen182/bellow/internal/domain"
 	"github.com/najeen182/bellow/internal/notify"
 )
 
@@ -30,26 +30,8 @@ func (e *Email) validate() error {
 	if err := oneSecret("email.password", e.PasswordEnv, e.PasswordFile, e.Username != ""); err != nil {
 		return err
 	}
-	if err := checkAddress("email.from", e.From); err != nil {
-		return err
-	}
-	if len(e.To) == 0 {
-		return errors.New("email.to: add at least one address")
-	}
-	for _, to := range e.To {
-		if err := checkAddress("email.to", to); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// checkAddress accepts a bare address like ops@example.com. Display names
-// are left out so nothing user-written ends up in a mail header.
-func checkAddress(field, addr string) error {
-	parsed, err := mail.ParseAddress(addr)
-	if err != nil || parsed.Address != addr || parsed.Name != "" {
-		return fmt.Errorf("%s: %q is not a plain address like ops@example.com", field, addr)
+	if !domain.ValidAddress(e.From) {
+		return fmt.Errorf("email.from: %q is not a plain address like bellow@example.com", e.From)
 	}
 	return nil
 }

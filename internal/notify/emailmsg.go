@@ -19,11 +19,11 @@ const (
 )
 
 // message builds the full mail: headers, then a quoted-printable body.
-func (e Email) message(m Message) []byte {
+func (e Email) message(m Message, to string) []byte {
 	var b bytes.Buffer
 	header := func(name, value string) { b.WriteString(name + ": " + value + crlf) }
 	header("From", e.From)
-	header("To", strings.Join(e.To, ", "))
+	header("To", to)
 	header("Subject", mime.QEncoding.Encode("utf-8", Subject(m)))
 	header("Date", m.At.Format("Mon, 02 Jan 2006 15:04:05 -0700"))
 	header("Message-ID", messageID(e.From))

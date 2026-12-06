@@ -1,93 +1,94 @@
 package notify
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"io"
 	"net/http"
-	"net/url"
-	"strings"
+	"sync"
+	"time"
 
 	"github.com/najeen182/bellow/internal/domain"
 )
 
-// Slack colours per status, the same ones Slack uses for good/warning/danger.
-var slackColors = map[domain.Status]string{
-	domain.StatusProgressing: "#ecb22e",
-	domain.StatusHealthy:     "#2eb67d",
-	domain.StatusDegraded:    "#e01e5a",
+const (
+	// SlackAPI is Slack's Web API.
+	SlackAPI      = "https://slack.com/api"
+	postMethod    = "/chat.postMessage"
+	updateMethod  = "/chat.update"
+	keepPostedFor = 24 * time.Hour
+)
+
+// posted is a progressing message that the result will replace.
+type posted struct {
+	channelID string
+	ts        string
+	at        time.Time
 }
 
-// slackTextLimit is Slack's limit for one section's text.
-const slackTextLimit = 3000
-
-// Slack posts to an incoming webhook.
+// Slack posts with a bot token, so labels can name any channel the bot is
+// in. A rollout's result replaces its progressing message, the way Argo CD
+// updates a sync, instead of adding a second one.
 type Slack struct {
-	// URL is the webhook. It is a secret and never logged.
-	URL    string
-	Client *http.Client
+	token   string
+	client  *http.Client
+	baseURL string
+	mu      sync.Mutex
+	posts   map[string]posted
 }
 
-// Send posts m to the webhook.
-func (s Slack) Send(ctx context.Context, m Message) error {
-	body, err := json.Marshal(slackPayload(m))
-	if err != nil {
-		return fmt.Errorf("encode slack message: %w", err)
+// NewSlack returns a Slack notifier. baseURL is SlackAPI except in tests.
+func NewSlack(token string, client *http.Client, baseURL string) *Slack {
+	return &Slack{token: token, client: client, baseURL: baseURL, posts: map[string]posted{}}
+}
+
+// Send posts m to channel, or updates the progressing message posted there
+// for the same rollout.
+func (s *Slack) Send(ctx context.Context, m Message, channel string) error {
+	key := m.Rollout.Key() + "|" + channel
+	payload := slackPayload(m)
+	s.mu.Lock()
+	prev, update := s.posts[key]
+	s.mu.Unlock()
+
+	if update {
+		payload["channel"], payload["ts"] = prev.channelID, prev.ts
+		_, err := s.call(ctx, updateMethod, payload)
+		if !isMessageGone(err) {
+			if err == nil {
+				s.forget(key)
+			}
+			return err
+		}
+		s.forget(key) // deleted by someone; post a fresh one instead
+		delete(payload, "ts")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.URL, bytes.NewReader(body))
+	payload["channel"] = channel
+	resp, err := s.call(ctx, postMethod, payload)
 	if err != nil {
-		return errors.New("build slack request: invalid webhook url")
+		return err
 	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := s.Client.Do(req)
-	if err != nil {
-		return fmt.Errorf("post to slack: %w", withoutURL(err))
-	}
-	defer func() { _ = resp.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<10))
-	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("post to slack: %s", resp.Status)
+	if m.Rollout.Status == domain.StatusProgressing {
+		s.remember(key, posted{channelID: resp.Channel, ts: resp.TS, at: m.At})
+	} else {
+		s.forget(key)
 	}
 	return nil
 }
 
-func slackPayload(m Message) map[string]any {
-	var text strings.Builder
-	text.WriteString("*" + slackEscape(Headline(m)) + "*")
-	for _, line := range ChangeLines(m.Rollout) {
-		text.WriteString("\n• " + slackEscape(line))
+// remember keeps a progressing post, dropping ones too old to matter so
+// rollouts that never finish do not pile up.
+func (s *Slack) remember(key string, p posted) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k, old := range s.posts {
+		if p.at.Sub(old.at) > keepPostedFor {
+			delete(s.posts, k)
+		}
 	}
-	section := map[string]any{"type": "mrkdwn", "text": truncate(text.String(), slackTextLimit)}
-	return map[string]any{
-		"text": slackEscape(Headline(m)),
-		"attachments": []any{map[string]any{
-			"color":  slackColors[m.Rollout.Status],
-			"blocks": []any{map[string]any{"type": "section", "text": section}},
-		}},
-	}
+	s.posts[key] = p
 }
 
-// slackEscape escapes the three characters Slack treats as markup.
-func slackEscape(s string) string {
-	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
-}
-
-func truncate(s string, limit int) string {
-	if runes := []rune(s); len(runes) > limit {
-		return string(runes[:limit-1]) + "…"
-	}
-	return s
-}
-
-// withoutURL drops the request URL from an HTTP error, since a webhook
-// URL is a secret.
-func withoutURL(err error) error {
-	var ue *url.Error
-	if errors.As(err, &ue) {
-		return ue.Err
-	}
-	return err
+func (s *Slack) forget(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.posts, key)
 }

@@ -13,7 +13,7 @@ import (
 )
 
 const listJSON = `[
- {"Id":"c1","Image":"nginx:1.27.5","ImageID":"sha256:aaa","Labels":{"com.docker.compose.project":"shop","com.docker.compose.service":"web","com.docker.compose.config-hash":"h1"}},
+ {"Id":"c1","Image":"nginx:1.27.5","ImageID":"sha256:aaa","Labels":{"com.docker.compose.project":"shop","com.docker.compose.service":"web","com.docker.compose.config-hash":"h1","bellow.enabled":"true","traefik.enable":"true"}},
  {"Id":"c2","Image":"redis","ImageID":"sha256:bbb","Labels":{}}
 ]`
 
@@ -54,7 +54,8 @@ func TestContainersSkipsNonCompose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list) != 1 || list[0].Key() != "shop/web" || list[0].ImageID != "sha256:aaa" || list[0].ConfigHash != "h1" {
+	if len(list) != 1 || list[0].Key() != "shop/web" || list[0].ImageID != "sha256:aaa" || list[0].ConfigHash != "h1" ||
+		len(list[0].Labels) != 1 || list[0].Labels["bellow.enabled"] != "true" {
 		t.Errorf("got %+v", list)
 	}
 }

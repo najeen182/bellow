@@ -42,13 +42,23 @@ func TestConfigOnlyChangeAndNewService(t *testing.T) {
 	}
 }
 
-func TestWatchFilter(t *testing.T) {
+func TestRolloutCarriesProjectLabels(t *testing.T) {
 	var got []domain.Rollout
 	tr := newTracker(&got)
-	tr.opts.Watch = func(project string) bool { return project != "shop" }
-	tr.Handle(Event{Action: ActionCreate, Container: web("new", "nginx:1.27.5", "sha-new", false), Time: at(0)})
-	tr.Tick(at(3600))
-	if len(got) != 0 {
-		t.Errorf("filtered project reported: %+v", got)
+	db := domain.Container{ID: "db", Project: "shop", Service: "db", Labels: map[string]string{
+		domain.LabelEnabled: "true", "bellow.slack": "deploys",
+	}}
+	tr.Baseline([]domain.Container{db})
+	newWeb := web("new", "nginx:1.27.5", "sha-new", true)
+	newWeb.Labels = map[string]string{"bellow.slack": "web-team"}
+	tr.Handle(Event{Action: ActionCreate, Container: newWeb, Time: at(0)})
+	tr.Handle(Event{Action: ActionHealthy, Container: newWeb, Time: at(2)})
+
+	if len(got[0].LabelSets) != 2 {
+		t.Fatalf("label sets %v", got[0].LabelSets)
+	}
+	subs, _ := domain.Subscriptions(got[0].LabelSets...)
+	if len(subs) != 2 {
+		t.Errorf("want subscriptions from db and web, got %+v", subs)
 	}
 }

@@ -48,12 +48,8 @@ func (c *Config) applyDefaults() {
 	setDuration(&c.Settle, DefaultSettle)
 	setDuration(&c.Deadline, DefaultDeadline)
 	setDuration(&c.AnnounceAfter, DefaultAnnounceAfter)
-	for i := range c.Notifiers {
-		n := &c.Notifiers[i]
-		setDefault(&n.Name, fmt.Sprintf("%s-%d", n.kind(), i+1))
-		if n.Email != nil {
-			n.Email.applyDefaults()
-		}
+	if c.Email != nil {
+		c.Email.applyDefaults()
 	}
 }
 

@@ -12,8 +12,6 @@ type Options struct {
 	// AnnounceAfter delays the progressing notice, so quick rollouts only
 	// send their result and services recreated together share one notice.
 	AnnounceAfter time.Duration
-	// Watch reports whether a project should be tracked. Nil watches all.
-	Watch func(project string) bool
 }
 
 // Emit receives a copy of a rollout whenever it is announced or finished.
@@ -47,9 +45,6 @@ func (t *Tracker) Baseline(containers []domain.Container) {
 
 // Handle applies one event, then checks whether anything finished.
 func (t *Tracker) Handle(e Event) {
-	if t.opts.Watch != nil && !t.opts.Watch(e.Container.Project) {
-		return
-	}
 	if e.Action == ActionCreate {
 		t.created(e)
 	} else if change := t.changeFor(e.Container); change != nil {
@@ -66,12 +61,12 @@ func (t *Tracker) Tick(now time.Time) {
 		if status != domain.StatusProgressing {
 			r.Status, r.Reason, r.Finished = status, reason, now
 			delete(t.active, project)
-			t.emit(r.Clone())
+			t.publish(r)
 			continue
 		}
 		if !r.Announced && now.Sub(r.Started) >= t.opts.AnnounceAfter {
 			r.Announced, r.Reason = true, reason
-			t.emit(r.Clone())
+			t.publish(r)
 		}
 	}
 }
@@ -82,4 +77,16 @@ func (t *Tracker) changeFor(c domain.Container) *domain.Change {
 		return nil
 	}
 	return r.ChangeFor(c.ID)
+}
+
+// publish emits a copy of r carrying the labels of every service in its
+// project, read at the moment so a label change takes effect right away.
+func (t *Tracker) publish(r *domain.Rollout) {
+	r.LabelSets = r.LabelSets[:0]
+	for _, c := range t.seen {
+		if c.Project == r.Project && len(c.Labels) > 0 {
+			r.LabelSets = append(r.LabelSets, c.Labels)
+		}
+	}
+	t.emit(r.Clone())
 }

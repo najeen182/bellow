@@ -17,46 +17,35 @@ const (
 	smtpsPort            = 465
 )
 
-// Config is the whole bellow.yml.
+// Config is the whole bellow.yml. It says how to reach Slack and the mail
+// server; which stacks are notified, and where, is up to their labels.
 type Config struct {
 	// Server names this Docker host in messages, e.g. "prod-1".
-	Server     string `yaml:"server"`
-	DockerHost string `yaml:"docker_host"`
-	// Projects and Exclude are glob patterns on compose project names.
-	Projects      []string      `yaml:"projects"`
-	Exclude       []string      `yaml:"exclude"`
+	Server        string        `yaml:"server"`
+	DockerHost    string        `yaml:"docker_host"`
 	Settle        time.Duration `yaml:"settle"`
 	Deadline      time.Duration `yaml:"progress_deadline"`
 	AnnounceAfter time.Duration `yaml:"announce_after"`
 	LogLevel      string        `yaml:"log_level"`
-	Notifiers     []Notifier    `yaml:"notifiers"`
+	Slack         *Slack        `yaml:"slack"`
+	Email         *Email        `yaml:"email"`
 }
 
-// Notifier is one destination. Exactly one of Slack or Email is set.
-type Notifier struct {
-	Name     string   `yaml:"name"`
-	On       []string `yaml:"on"`
-	Projects []string `yaml:"projects"`
-	Slack    *Slack   `yaml:"slack"`
-	Email    *Email   `yaml:"email"`
-}
-
-// Slack is an incoming webhook. The URL is a secret.
+// Slack is a bot token with the chat:write scope. The token is a secret.
 type Slack struct {
-	WebhookURLEnv  string `yaml:"webhook_url_env"`
-	WebhookURLFile string `yaml:"webhook_url_file"`
+	TokenEnv  string `yaml:"token_env"`
+	TokenFile string `yaml:"token_file"`
 }
 
-// Email is an SMTP server and who to mail.
+// Email is the SMTP server mail is sent through.
 type Email struct {
-	Host         string   `yaml:"host"`
-	Port         int      `yaml:"port"`
-	TLS          string   `yaml:"tls"`
-	Username     string   `yaml:"username"`
-	PasswordEnv  string   `yaml:"password_env"`
-	PasswordFile string   `yaml:"password_file"`
-	From         string   `yaml:"from"`
-	To           []string `yaml:"to"`
+	Host         string `yaml:"host"`
+	Port         int    `yaml:"port"`
+	TLS          string `yaml:"tls"`
+	Username     string `yaml:"username"`
+	PasswordEnv  string `yaml:"password_env"`
+	PasswordFile string `yaml:"password_file"`
+	From         string `yaml:"from"`
 }
 
 // Level returns the configured log level.

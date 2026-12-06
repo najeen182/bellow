@@ -7,17 +7,13 @@ import (
 
 const valid = `
 server: prod-1
-projects: ["cms-*"]
-notifiers:
-  - slack: { webhook_url_env: SLACK_URL }
-    on: [degraded]
-  - name: ops
-    email:
-      host: smtp.example.com
-      username: bellow@example.com
-      password_env: SMTP_PASSWORD
-      from: bellow@example.com
-      to: [ops@example.com]
+slack:
+  token_env: SLACK_BOT_TOKEN
+email:
+  host: smtp.example.com
+  username: bellow@example.com
+  password_env: SMTP_PASSWORD
+  from: bellow@example.com
 `
 
 func TestParseDefaults(t *testing.T) {
@@ -28,14 +24,11 @@ func TestParseDefaults(t *testing.T) {
 	if cfg.Settle != DefaultSettle || cfg.Deadline != DefaultDeadline || cfg.AnnounceAfter != DefaultAnnounceAfter {
 		t.Errorf("timing defaults %+v", cfg)
 	}
-	if cfg.Notifiers[0].Name != "slack-1" || cfg.Notifiers[1].Name != "ops" {
-		t.Errorf("names %s %s", cfg.Notifiers[0].Name, cfg.Notifiers[1].Name)
+	if cfg.Email.Port != 587 || cfg.Email.TLS != "starttls" {
+		t.Errorf("email defaults %+v", cfg.Email)
 	}
-	if e := cfg.Notifiers[1].Email; e.Port != 587 || e.TLS != "starttls" {
-		t.Errorf("email defaults %+v", e)
-	}
-	smtps, err := Parse([]byte(strings.Replace(valid, "host: smtp.example.com", "host: smtp.example.com\n      port: 465", 1)), "test")
-	if err != nil || smtps.Notifiers[1].Email.TLS != "tls" {
+	smtps, err := Parse([]byte(strings.Replace(valid, "host: smtp.example.com", "host: smtp.example.com\n  port: 465", 1)), "test")
+	if err != nil || smtps.Email.TLS != "tls" {
 		t.Errorf("port 465 should default to tls: %v", err)
 	}
 }
@@ -43,12 +36,12 @@ func TestParseDefaults(t *testing.T) {
 func TestParseErrors(t *testing.T) {
 	tests := map[string]struct{ from, to, want string }{
 		"unknown key":       {"server: prod-1", "server: prod-1\nservers: x", "field servers not found"},
-		"bad status":        {"on: [degraded]", "on: [broken]", "unknown status"},
-		"bad glob":          {`["cms-*"]`, `["cms-["]`, "bad pattern"},
-		"both kinds":        {"slack: { webhook_url_env: SLACK_URL }", "slack: { webhook_url_env: SLACK_URL }\n    email: { host: x }", "exactly one"},
-		"no slack secret":   {"{ webhook_url_env: SLACK_URL }", "{}", "webhook_url_env"},
-		"plain text login":  {"host: smtp.example.com", "host: smtp.example.com\n      tls: none", "plain text"},
+		"no slack secret":   {"token_env: SLACK_BOT_TOKEN", "token_env: \"\"", "slack.token_env"},
+		"both secrets":      {"token_env: SLACK_BOT_TOKEN", "token_env: A\n  token_file: /b", "not both"},
+		"plain text login":  {"host: smtp.example.com", "host: smtp.example.com\n  tls: none", "plain text"},
+		"unknown tls":       {"host: smtp.example.com", "host: smtp.example.com\n  tls: ssl", "email.tls"},
 		"display name from": {"from: bellow@example.com", `from: "Bellow <bellow@example.com>"`, "plain address"},
+		"no password":       {"password_env: SMTP_PASSWORD", "", "email.password"},
 		"deadline < settle": {"server: prod-1", "server: prod-1\nsettle: 20m", "progress_deadline"},
 	}
 	for name, tt := range tests {
@@ -61,22 +54,22 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
-func TestSecrets(t *testing.T) {
-	t.Setenv("SLACK_URL", " https://hooks.example.com/x \n")
-	url, err := Slack{WebhookURLEnv: "SLACK_URL"}.WebhookURL()
-	if err != nil || url != "https://hooks.example.com/x" {
-		t.Errorf("got %q %v", url, err)
+func TestParseNeedsAChannel(t *testing.T) {
+	if _, err := Parse([]byte("server: prod-1\n"), "test"); err == nil || !strings.Contains(err.Error(), "slack, email") {
+		t.Errorf("got %v", err)
 	}
-	if _, err := (Slack{WebhookURLEnv: "UNSET_VAR_FOR_TEST"}).WebhookURL(); err == nil {
+}
+
+func TestSecrets(t *testing.T) {
+	t.Setenv("TEST_TOKEN", " xoxb-123 \n")
+	token, err := Slack{TokenEnv: "TEST_TOKEN"}.Token()
+	if err != nil || token != "xoxb-123" {
+		t.Errorf("got %q %v", token, err)
+	}
+	if _, err := (Slack{TokenEnv: "UNSET_VAR_FOR_TEST"}).Token(); err == nil {
 		t.Error("empty env accepted")
 	}
 	if p, err := (Email{}).Password(); p != "" || err != nil {
 		t.Error("no password configured should be empty, no error")
-	}
-}
-
-func TestParseNeedsNotifier(t *testing.T) {
-	if _, err := Parse([]byte("server: prod-1\n"), "test"); err == nil || !strings.Contains(err.Error(), "notifiers") {
-		t.Errorf("got %v", err)
 	}
 }

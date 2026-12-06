@@ -13,6 +13,7 @@ import (
 	_ "time/tzdata" // so TZ works in the distroless image, which has no zoneinfo
 
 	"github.com/najeen182/bellow/internal/config"
+	"github.com/najeen182/bellow/internal/domain"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -22,14 +23,18 @@ const usage = `usage: bellow <command> [flags]
 
 commands:
   run      watch Docker and send deployment updates
-  test     send a sample update to every notifier and exit
+  test     send a sample update and exit
   version  print the version
 
 flags for run and test:
-  -config path  config file (default bellow.yml, or set BELLOW_CONFIG)
+  -config path    config file (default bellow.yml, or set BELLOW_CONFIG)
 
 flags for run:
-  -dry-run      log updates instead of sending them
+  -dry-run        log updates instead of sending them
+
+flags for test:
+  -slack channel  Slack channel(s) to send to, comma-separated
+  -email address  address(es) to send to, comma-separated
 `
 
 func main() {
@@ -62,6 +67,8 @@ func command(name string, args []string) error {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	configPath := flags.String(configFlag, config.DefaultConfigFile, "config file")
 	dryRun := flags.Bool("dry-run", false, "log updates instead of sending them")
+	slack := flags.String(domain.ChannelSlack, "", "slack channels for test")
+	email := flags.String(domain.ChannelEmail, "", "email addresses for test")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -69,7 +76,7 @@ func command(name string, args []string) error {
 	if err != nil {
 		return err
 	}
-	routes, err := buildRoutes(cfg)
+	notifiers, err := buildNotifiers(cfg)
 	if err != nil {
 		return err
 	}
@@ -77,7 +84,8 @@ func command(name string, args []string) error {
 	defer stop()
 
 	if name == "test" {
-		return sendTest(ctx, cfg, routes)
+		targets := map[string]string{domain.ChannelSlack: *slack, domain.ChannelEmail: *email}
+		return sendTest(ctx, cfg.Server, notifiers, targets)
 	}
-	return watch(ctx, cfg, routes, *dryRun)
+	return watch(ctx, cfg, notifiers, *dryRun)
 }

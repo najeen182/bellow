@@ -30,9 +30,9 @@ func readSecret(env, file string) (string, error) {
 	return value, nil
 }
 
-// WebhookURL reads the Slack webhook URL.
-func (s Slack) WebhookURL() (string, error) {
-	return readSecret(s.WebhookURLEnv, s.WebhookURLFile)
+// Token reads the Slack bot token.
+func (s Slack) Token() (string, error) {
+	return readSecret(s.TokenEnv, s.TokenFile)
 }
 
 // Password reads the SMTP password, if one is configured.

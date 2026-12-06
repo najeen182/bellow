@@ -18,7 +18,8 @@ const (
 	TLSNone = "none"
 )
 
-// Email sends a plain-text mail per update over SMTP.
+// Email sends a plain-text mail per update and recipient over SMTP.
+// Recipients come from labels; each gets their own mail.
 type Email struct {
 	Host     string
 	Port     int
@@ -27,11 +28,10 @@ type Email struct {
 	// Password is a secret and never logged.
 	Password string
 	From     string
-	To       []string
 }
 
-// Send delivers m to every recipient.
-func (e Email) Send(ctx context.Context, m Message) error {
+// Send delivers m to the address to.
+func (e Email) Send(ctx context.Context, m Message, to string) error {
 	client, err := e.connect(ctx)
 	if err != nil {
 		return err
@@ -46,16 +46,14 @@ func (e Email) Send(ctx context.Context, m Message) error {
 	if err := client.Mail(e.From); err != nil {
 		return fmt.Errorf("smtp sender: %w", err)
 	}
-	for _, to := range e.To {
-		if err := client.Rcpt(to); err != nil {
-			return fmt.Errorf("smtp recipient %s: %w", to, err)
-		}
+	if err := client.Rcpt(to); err != nil {
+		return fmt.Errorf("smtp recipient %s: %w", to, err)
 	}
 	w, err := client.Data()
 	if err != nil {
 		return fmt.Errorf("smtp data: %w", err)
 	}
-	if _, err := w.Write(e.message(m)); err != nil {
+	if _, err := w.Write(e.message(m, to)); err != nil {
 		return fmt.Errorf("smtp write: %w", err)
 	}
 	if err := w.Close(); err != nil {
