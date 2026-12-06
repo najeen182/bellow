@@ -45,24 +45,50 @@ services:
 A deploy of that stack posts to `#shop-deploys`:
 
 ```
-shop is deploying on prod-1
-  web: web:1.4.1 → web:1.4.2 (starting)
+⏳ Deploying shop
+prod-1 · running 12s · 1 of 2 ready
+
+web                       🟢 healthy
+1.4.1 → 1.4.2
+api                       ⏳ health check
+1.4.1 → 1.4.2
+
+Started 14:02:11
 ```
 
 and when it's done, the same message changes to:
 
 ```
-shop deployed on prod-1 in 18s
-  web: web:1.4.1 → web:1.4.2 (ready)
+✅ Deployed shop
+prod-1 · took 38s · 2 services
+
+web                       🟢 healthy
+1.4.1 → 1.4.2
+api                       🟢 healthy
+1.4.1 → 1.4.2
+
+Started 14:02:11 · finished 14:02:49
 ```
 
-or
+or, when something fails:
 
 ```
-shop is degraded on prod-1: api exited with code 1
-  web: web:1.4.2 → web:1.4.3 (ready)
-  api: api:1.4.3, config changed (exited with code 1)
+❌ Degraded: shop
+prod-1 · after 21s
+
+> api exited with code 1
+
+web                       🟢 healthy
+1.4.1 → 1.4.2
+api                       🔴 exit 1
+1.4.1 → 1.4.2
+
+Logs: docker logs shop-api-1
 ```
+
+Versions show only the tag when the image stays in the same repository.
+Mail gets the same layout in plain text, with a subject like
+`[bellow] Degraded: shop on prod-1`.
 
 `team@example.com` gets a mail for each update, `oncall@example.com` only
 when it's degraded.
