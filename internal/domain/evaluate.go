@@ -28,6 +28,16 @@ func (c *Change) Ready(now time.Time, settle time.Duration) bool {
 	}
 }
 
+// Settle marks every service that has finished starting at now as ready,
+// so messages show the phase the status was decided on.
+func (r *Rollout) Settle(now time.Time, settle time.Duration) {
+	for i := range r.Changes {
+		if c := &r.Changes[i]; c.Phase == PhaseStarting && c.Ready(now, settle) {
+			c.Phase = PhaseReady
+		}
+	}
+}
+
 // Evaluate works out the rollout's status at now and, unless it is
 // healthy, the reason.
 func (r *Rollout) Evaluate(now time.Time, t Timing) (Status, string) {

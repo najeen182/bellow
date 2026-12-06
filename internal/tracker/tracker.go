@@ -57,6 +57,7 @@ func (t *Tracker) Handle(e Event) {
 // are done. Call it regularly, since settling and deadlines need no event.
 func (t *Tracker) Tick(now time.Time) {
 	for project, r := range t.active {
+		r.Settle(now, t.opts.Settle)
 		status, reason := r.Evaluate(now, t.opts.Timing)
 		if status != domain.StatusProgressing {
 			r.Status, r.Reason, r.Finished = status, reason, now

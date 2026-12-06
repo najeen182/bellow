@@ -62,3 +62,21 @@ func TestRolloutCarriesProjectLabels(t *testing.T) {
 		t.Errorf("want subscriptions from db and web, got %+v", subs)
 	}
 }
+
+// A service without a health check is shown as ready once it has settled,
+// not left at starting in the healthy message.
+func TestSettledServiceShowsReady(t *testing.T) {
+	var got []domain.Rollout
+	tr := newTracker(&got)
+	tr.Handle(Event{Action: ActionCreate, Container: web("new", "nginx:1.27.5", "sha-new", false), Time: at(0)})
+	tr.Handle(Event{Action: ActionStart, Container: web("new", "", "", false), Time: at(1)})
+	tr.Tick(at(15))
+	tr.Tick(at(31))
+
+	if len(got) != 2 || got[0].Changes[0].Phase != domain.PhaseStarting {
+		t.Fatalf("want progressing with starting first, got %+v", got)
+	}
+	if last := got[1]; last.Status != domain.StatusHealthy || last.Changes[0].Phase != domain.PhaseReady {
+		t.Errorf("healthy rollout shows %s", last.Changes[0].Phase)
+	}
+}
