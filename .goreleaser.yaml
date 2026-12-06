@@ -1,0 +1,30 @@
+version: 2
+
+project_name: bellow
+
+builds:
+  - main: ./cmd/bellow
+    binary: bellow
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+
+# Releases start as drafts so the notes can be written by hand before
+# publishing; the commit list GoReleaser generates is only a starting point.
+release:
+  draft: true
