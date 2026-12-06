@@ -1,0 +1,47 @@
+# bellow reads Docker events through a socket proxy that only allows reads,
+# so it never holds the Docker socket itself.
+services:
+  socket-proxy:
+    image: lscr.io/linuxserver/socket-proxy:3.4.9-r0-ls109
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1 # list and inspect containers
+      EVENTS: 1 # the event stream
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    networks:
+      - docker-api
+
+  bellow:
+    image: ghcr.io/najeen182/bellow:0.1.0
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin # times in emails
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      BELLOW_CONFIG: |
+        server: prod-1
+        docker_host: tcp://socket-proxy:2375
+        notifiers:
+          - name: team
+            slack:
+              webhook_url_env: SLACK_WEBHOOK_URL
+          - name: on-call
+            on: [degraded]
+            email:
+              host: smtp.example.com
+              username: bellow@example.com
+              password_env: SMTP_PASSWORD
+              from: bellow@example.com
+              to: [ops@example.com]
+    read_only: true
+    networks:
+      - default # Slack and SMTP
+      - docker-api
+
+networks:
+  docker-api:
+    internal: true
