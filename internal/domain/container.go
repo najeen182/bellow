@@ -12,6 +12,8 @@ type Container struct {
 	// ConfigHash is set by Compose and changes with the service definition.
 	ConfigHash     string
 	HasHealthcheck bool
+	// Labels holds only the bellow.* labels, which say who to notify.
+	Labels map[string]string
 }
 
 // Key identifies the service the container belongs to.

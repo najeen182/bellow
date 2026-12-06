@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"maps"
 	"slices"
 	"time"
 )
@@ -29,12 +30,18 @@ type Rollout struct {
 	Changes  []Change
 	// Announced is set once the progressing notice has gone out.
 	Announced bool
+	// LabelSets holds the bellow.* labels of each service in the project.
+	LabelSets []map[string]string
 }
 
 // Clone returns a copy that shares nothing with r.
 func (r *Rollout) Clone() Rollout {
 	c := *r
 	c.Changes = slices.Clone(r.Changes)
+	c.LabelSets = make([]map[string]string, 0, len(r.LabelSets))
+	for _, set := range r.LabelSets {
+		c.LabelSets = append(c.LabelSets, maps.Clone(set))
+	}
 	return c
 }
 
@@ -56,6 +63,11 @@ func (r *Rollout) ChangeFor(id string) *Change {
 		}
 	}
 	return nil
+}
+
+// Key identifies this rollout among others of the same project.
+func (r *Rollout) Key() string {
+	return r.Project + "@" + r.Started.Format(time.RFC3339Nano)
 }
 
 // Duration is how long the rollout took, or has taken so far at now.
