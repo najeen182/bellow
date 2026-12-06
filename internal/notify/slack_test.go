@@ -57,7 +57,7 @@ func TestSlackUpdatesProgressingMessage(t *testing.T) {
 	if got := strings.Join(fake.calls, "|"); got != want {
 		t.Errorf("calls\n got %s\nwant %s", got, want)
 	}
-	if fake.bodies[1]["ts"] != "1700000000.000100" || fake.bodies[1]["text"] != "shop is degraded on prod-1: api exited with code 1" {
+	if fake.bodies[1]["ts"] != "1700000000.000100" || fake.bodies[1]["text"] != "Degraded: shop · prod-1 · after 42s · api exited with code 1" {
 		t.Errorf("update body %v", fake.bodies[1])
 	}
 	if len(s.posts) != 0 {

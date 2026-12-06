@@ -1,0 +1,69 @@
+package notify
+
+import (
+	"strings"
+
+	"github.com/najeen182/bellow/internal/domain"
+)
+
+const exitPrefix = "exited with code "
+
+// row is one service: what it moved from and to, and how it is doing.
+// from is empty for a new service and equal to to when only the
+// definition changed.
+type row struct {
+	service string
+	from    string
+	to      string
+	phase   domain.Phase
+	state   string
+}
+
+func newRow(c domain.Change) row {
+	from, to := versions(c.From, c.To)
+	return row{service: clip(c.Service), from: from, to: to, phase: c.Phase, state: state(c)}
+}
+
+// versions shows only the tags when the repository stays the same, which
+// is the usual case and what people scan for.
+func versions(from, to string) (string, string) {
+	fromRepo, fromTag := domain.SplitImage(from)
+	toRepo, toTag := domain.SplitImage(to)
+	if from == "" || fromRepo != toRepo || fromTag == "" || toTag == "" {
+		return clip(domain.ShortImage(from)), clip(domain.ShortImage(to))
+	}
+	return clip(fromTag), clip(toTag)
+}
+
+// state is the short word shown next to a service.
+func state(c domain.Change) string {
+	switch c.Phase {
+	case domain.PhaseReady:
+		if c.HasHealthcheck {
+			return "healthy"
+		}
+		return "ready"
+	case domain.PhaseFailed:
+		if code, ok := strings.CutPrefix(c.Detail, exitPrefix); ok {
+			return "exit " + code
+		}
+		return "unhealthy"
+	default:
+		if c.HasHealthcheck {
+			return "health check"
+		}
+		return "starting"
+	}
+}
+
+// change describes the version move in plain words.
+func (r row) change() string {
+	switch r.from {
+	case "":
+		return "new, " + r.to
+	case r.to:
+		return r.to + ", config changed"
+	default:
+		return r.from + " → " + r.to
+	}
+}

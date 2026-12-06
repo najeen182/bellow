@@ -4,18 +4,14 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
 	"mime"
 	"mime/quotedprintable"
 	"strings"
-
-	"github.com/najeen182/bellow/internal/domain"
 )
 
 const (
 	subjectPrefix = "[bellow] "
 	crlf          = "\r\n"
-	timeLayout    = "2006-01-02 15:04:05 MST"
 )
 
 // message builds the full mail: headers, then a quoted-printable body.
@@ -38,24 +34,9 @@ func (e Email) message(m Message, to string) []byte {
 	return b.Bytes()
 }
 
-// Subject is the mail subject for m.
+// Subject is the mail subject for m, e.g. "[bellow] Degraded: shop on prod-1".
 func Subject(m Message) string {
-	return fmt.Sprintf("%s%s %s on %s", subjectPrefix, clip(m.Rollout.Project), m.Rollout.Status, clip(m.Server))
-}
-
-// Body is the plain-text mail body for m.
-func Body(m Message) string {
-	r := m.Rollout
-	var b strings.Builder
-	b.WriteString(Headline(m) + crlf + crlf)
-	for _, line := range ChangeLines(r) {
-		b.WriteString("  " + line + crlf)
-	}
-	b.WriteString(crlf + "Started:  " + r.Started.Format(timeLayout) + crlf)
-	if r.Status != domain.StatusProgressing {
-		b.WriteString("Finished: " + r.Finished.Format(timeLayout) + crlf)
-	}
-	return b.String()
+	return subjectPrefix + newView(m).title + " on " + clip(m.Server)
 }
 
 // messageID makes a unique Message-ID on the sender's domain.

@@ -13,29 +13,70 @@ var slackColors = map[domain.Status]string{
 	domain.StatusDegraded:    "#e01e5a",
 }
 
-// slackTextLimit is Slack's limit for one section's text.
-const slackTextLimit = 3000
+var slackIcons = map[domain.Status]string{
+	domain.StatusProgressing: ":hourglass_flowing_sand:",
+	domain.StatusHealthy:     ":white_check_mark:",
+	domain.StatusDegraded:    ":x:",
+}
+
+const timeoutIcon = ":alarm_clock:"
 
 func slackPayload(m Message) map[string]any {
-	var text strings.Builder
-	text.WriteString("*" + slackEscape(Headline(m)) + "*")
-	for _, line := range ChangeLines(m.Rollout) {
-		text.WriteString("\n• " + slackEscape(line))
+	v := newView(m)
+	icon := slackIcons[v.status]
+	if v.timedOut {
+		icon = timeoutIcon
 	}
-	section := map[string]any{"type": "mrkdwn", "text": truncate(text.String(), slackTextLimit)}
+	blocks := []any{
+		slackSection(icon + " *" + slackEscape(v.title) + "*"),
+		slackContext(slackEscape(strings.Join(v.context, separator))),
+	}
+	if v.reason != "" {
+		blocks = append(blocks, slackSection("> "+slackEscape(v.reason)))
+	}
+	blocks = append(blocks, slackRows(v.rows)...)
+	blocks = append(blocks, slackContext(slackFooter(v)))
 	return map[string]any{
 		"text": slackEscape(Headline(m)),
 		"attachments": []any{map[string]any{
-			"color":  slackColors[m.Rollout.Status],
-			"blocks": []any{map[string]any{"type": "section", "text": section}},
+			"color":  slackColors[v.status],
+			"blocks": blocks,
 		}},
 	}
+}
+
+func slackFooter(v view) string {
+	if v.logs != "" {
+		return "Logs: " + slackCode("docker logs "+v.logs)
+	}
+	footer := "Started " + v.started
+	if v.finished != "" {
+		footer += separator + "finished " + v.finished
+	}
+	return footer
+}
+
+func slackSection(text string) map[string]any {
+	return map[string]any{"type": "section", "text": slackText(text)}
+}
+
+func slackContext(text string) map[string]any {
+	return map[string]any{"type": "context", "elements": []any{slackText(text)}}
+}
+
+func slackText(text string) map[string]any {
+	return map[string]any{"type": "mrkdwn", "text": truncate(text, slackTextLimit)}
 }
 
 // slackEscape escapes the three characters Slack treats as markup, so a
 // project named "<!channel>" cannot ping everyone.
 func slackEscape(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
+}
+
+// slackCode shows s as inline code. Backticks inside would end it early.
+func slackCode(s string) string {
+	return "`" + slackEscape(strings.ReplaceAll(s, "`", "")) + "`"
 }
 
 func truncate(s string, limit int) string {

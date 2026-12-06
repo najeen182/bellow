@@ -1,24 +1,53 @@
 package notify
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/najeen182/bellow/internal/domain"
 )
 
+func slackJSON(t *testing.T, m Message) string {
+	t.Helper()
+	b, err := json.Marshal(slackPayload(m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 func TestSlackPayload(t *testing.T) {
-	p := slackPayload(sample(domain.StatusDegraded))
-	attachment := p["attachments"].([]any)[0].(map[string]any)
-	section := attachment["blocks"].([]any)[0].(map[string]any)["text"].(map[string]any)["text"].(string)
-	if attachment["color"] != slackColors[domain.StatusDegraded] ||
-		!strings.Contains(section, "• web: web:1.0 → web:1.1 (ready)") ||
-		!strings.Contains(section, "• api: api:2, config changed (exited with code 1)") {
-		t.Errorf("unexpected section %q", section)
+	got := slackJSON(t, sample(domain.StatusDegraded))
+	for _, want := range []string{
+		`"color":"#e01e5a"`, `:x: *Degraded: shop*`, `prod-1 · after 42s`,
+		`\u003e api exited with code 1`, "*web*\\n`1.0` → `1.1`", `:red_circle: exit 1`,
+		"Logs: `docker logs shop-api-1`",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("payload misses %q:\n%s", want, got)
+		}
 	}
 	m := sample(domain.StatusHealthy)
 	m.Rollout.Project = "<!channel> & co"
-	if text := slackPayload(m)["text"].(string); strings.ContainsAny(text, "<>") {
-		t.Errorf("markup not escaped: %q", text)
+	m.Rollout.Changes[0].To = "web:`x`"
+	got = slackJSON(t, m)
+	if strings.Contains(got, `\u003c!channel`) || strings.Contains(got, "`x`") {
+		t.Errorf("markup not escaped:\n%s", got)
 	}
+}
+
+func TestSlackRowsAreCapped(t *testing.T) {
+	rows := make([]row, 23)
+	blocks := slackRows(rows)
+	// 20 rows in sections of 5, then a note for the rest.
+	if len(blocks) != 5 || !strings.Contains(slackJSONOf(t, blocks[4]), "and 3 more") {
+		t.Errorf("got %d blocks", len(blocks))
+	}
+}
+
+func slackJSONOf(t *testing.T, v any) string {
+	t.Helper()
+	b, _ := json.Marshal(v)
+	return string(b)
 }

@@ -13,7 +13,7 @@ func sample(status domain.Status) Message {
 		Project: "shop", Status: status, Started: t0, Reason: "api exited with code 1",
 		Changes: []domain.Change{
 			{Service: "web", From: "registry.example.com/team/web:1.0", To: "registry.example.com/team/web:1.1", Phase: domain.PhaseReady},
-			{Service: "api", From: "api:2", To: "api:2", Phase: domain.PhaseFailed, Detail: "exited with code 1"},
+			{Service: "api", From: "api:2", To: "api:2", Phase: domain.PhaseFailed, Detail: "exited with code 1", Container: "shop-api-1"},
 		},
 	}}
 }
