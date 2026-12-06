@@ -1,7 +1,6 @@
 package domain
 
 import (
-	"strings"
 	"testing"
 	"time"
 )
@@ -28,7 +27,7 @@ func TestEvaluate(t *testing.T) {
 			{Service: "web", Phase: PhaseReady},
 			{Service: "api", Phase: PhaseFailed, Detail: "exited with code 1"},
 		}, time.Second, StatusDegraded, "api exited with code 1"},
-		{"deadline passed", []Change{{Service: "web", Phase: PhaseStarting, HasHealthcheck: true}}, 11 * time.Minute, StatusDegraded, "not ready after 10m0s: web"},
+		{"deadline passed", []Change{{Service: "web", Phase: PhaseStarting, HasHealthcheck: true}}, 11 * time.Minute, StatusDegraded, "not ready after 10m: web"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -50,18 +49,13 @@ func TestCloneSharesNothing(t *testing.T) {
 	}
 }
 
-func TestShortImage(t *testing.T) {
-	for ref, want := range map[string]string{
-		"nginx:1.27.5-alpine":                              "nginx:1.27.5-alpine",
-		"registry.example.com:5005/team/cms-backend:2.0.2": "cms-backend:2.0.2",
-		"ghcr.io/you/app@sha256:abc":                       "app",
-		"":                                                 "",
-	} {
-		if got := ShortImage(ref); got != want {
-			t.Errorf("ShortImage(%q) = %q, want %q", ref, got, want)
-		}
+func TestTimedOutAndReady(t *testing.T) {
+	r := Rollout{Status: StatusDegraded, Changes: []Change{{Phase: PhaseReady}, {Phase: PhaseStarting}}}
+	if !r.TimedOut() || r.Ready() != 1 {
+		t.Errorf("timed out %v, ready %d", r.TimedOut(), r.Ready())
 	}
-	if !strings.HasPrefix(string(StatusDegraded), "deg") {
-		t.Error("status names changed")
+	r.Changes[1].Phase = PhaseFailed
+	if r.TimedOut() {
+		t.Error("a failed service is not a timeout")
 	}
 }

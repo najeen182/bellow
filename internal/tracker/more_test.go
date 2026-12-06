@@ -13,7 +13,7 @@ func TestDeadline(t *testing.T) {
 	tr.Handle(Event{Action: ActionStart, Container: web("new", "", "", true), Time: at(1)})
 	tr.Tick(at(601))
 	last := got[len(got)-1]
-	if last.Status != domain.StatusDegraded || last.Reason != "not ready after 10m0s: web" {
+	if last.Status != domain.StatusDegraded || last.Reason != "not ready after 10m: web" {
 		t.Errorf("want deadline degraded, got %+v", last)
 	}
 }

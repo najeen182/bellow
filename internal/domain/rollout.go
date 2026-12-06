@@ -10,9 +10,11 @@ import (
 type Change struct {
 	Service string
 	// From is the previous image, empty for a service that is new.
-	From           string
-	To             string
-	ContainerID    string
+	From        string
+	To          string
+	ContainerID string
+	// Container is the container's name, for pointing people at its logs.
+	Container      string
 	HasHealthcheck bool
 	Phase          Phase
 	// Detail says why a service failed, e.g. "exited with code 1".

@@ -57,7 +57,7 @@ func (r *Rollout) Evaluate(now time.Time, t Timing) (Status, string) {
 	case len(waiting) == 0:
 		return StatusHealthy, ""
 	case now.Sub(r.Started) >= t.Deadline:
-		return StatusDegraded, fmt.Sprintf("not ready after %s: %s", t.Deadline, strings.Join(waiting, ", "))
+		return StatusDegraded, fmt.Sprintf("not ready after %s: %s", FormatDuration(t.Deadline), strings.Join(waiting, ", "))
 	default:
 		return StatusProgressing, "waiting for " + strings.Join(waiting, ", ")
 	}

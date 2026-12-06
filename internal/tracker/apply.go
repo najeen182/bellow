@@ -29,7 +29,7 @@ func (t *Tracker) created(e Event) {
 		r.Changes = append(r.Changes, domain.Change{Service: c.Service, From: prev.Image})
 		change = &r.Changes[len(r.Changes)-1]
 	}
-	change.To, change.ContainerID, change.HasHealthcheck = c.Image, c.ID, c.HasHealthcheck
+	change.To, change.ContainerID, change.Container, change.HasHealthcheck = c.Image, c.ID, c.Name, c.HasHealthcheck
 	change.Phase, change.Detail = domain.PhaseStarting, ""
 }
 
