@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 112" role="img" aria-labelledby="title">
+  <title id="title">bellow</title>
+  <svg x="0" y="0" width="112" height="112" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="wave" x1="96" y1="100" x2="122" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3b685b"/>
+      <stop offset="1" stop-color="#83b2a1"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(64 64) scale(0.99) translate(-64 -71)">
+  <!-- ears -->
+  <circle cx="22" cy="50" r="17" fill="#7d8b96"/>
+  <circle cx="74" cy="50" r="17" fill="#7d8b96"/>
+  <circle cx="24" cy="52" r="9.5" fill="#e6ecee"/>
+  <circle cx="72" cy="52" r="9.5" fill="#e6ecee"/>
+  <!-- head -->
+  <ellipse cx="48" cy="76" rx="31" ry="28" fill="#93a1ab"/>
+  <!-- eyes -->
+  <circle cx="35" cy="70" r="3.4" fill="#26323b"/>
+  <circle cx="61" cy="70" r="3.4" fill="#26323b"/>
+  <!-- nose -->
+  <path d="M48 70 C55 70 58 77 57.5 85 C57 92 53 95 48 95 C43 95 39 92 38.5 85 C38 77 41 70 48 70 Z" fill="#26323b"/>
+  <!-- bellow -->
+  <g fill="none" stroke="url(#wave)" stroke-linecap="round" stroke-width="6">
+    <path d="M90 66 A20 20 0 0 1 90 92"/>
+    <path d="M99 58 A31 31 0 0 1 99 100"/>
+    <path d="M108 50 A42 42 0 0 1 108 108"/>
+  </g>
+  </g>
+</svg>
+  <text x="122" y="73" fill="#e4eee8" font-family="ui-rounded, 'SF Pro Rounded', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="54" font-weight="500" letter-spacing="-0.5">bellow</text>
+</svg>
