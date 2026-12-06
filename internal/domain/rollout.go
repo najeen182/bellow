@@ -1,0 +1,67 @@
+package domain
+
+import (
+	"slices"
+	"time"
+)
+
+// Change is one service being replaced as part of a rollout.
+type Change struct {
+	Service string
+	// From is the previous image, empty for a service that is new.
+	From           string
+	To             string
+	ContainerID    string
+	HasHealthcheck bool
+	Phase          Phase
+	// Detail says why a service failed, e.g. "exited with code 1".
+	Detail       string
+	RunningSince time.Time
+}
+
+// Rollout is every service of one compose project that changed together.
+type Rollout struct {
+	Project  string
+	Started  time.Time
+	Finished time.Time
+	Status   Status
+	Reason   string
+	Changes  []Change
+	// Announced is set once the progressing notice has gone out.
+	Announced bool
+}
+
+// Clone returns a copy that shares nothing with r.
+func (r *Rollout) Clone() Rollout {
+	c := *r
+	c.Changes = slices.Clone(r.Changes)
+	return c
+}
+
+// Change returns the change for service, or nil.
+func (r *Rollout) Change(service string) *Change {
+	for i := range r.Changes {
+		if r.Changes[i].Service == service {
+			return &r.Changes[i]
+		}
+	}
+	return nil
+}
+
+// ChangeFor returns the change whose current container is id, or nil.
+func (r *Rollout) ChangeFor(id string) *Change {
+	for i := range r.Changes {
+		if r.Changes[i].ContainerID == id {
+			return &r.Changes[i]
+		}
+	}
+	return nil
+}
+
+// Duration is how long the rollout took, or has taken so far at now.
+func (r *Rollout) Duration(now time.Time) time.Duration {
+	if !r.Finished.IsZero() {
+		now = r.Finished
+	}
+	return now.Sub(r.Started).Round(time.Second)
+}

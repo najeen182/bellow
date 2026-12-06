@@ -1,0 +1,21 @@
+# local tooling and notes
+.claude/
+DOCUMENT.md
+
+# env and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# build output
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+
+# editors and OS
+.idea/
+.vscode/
+.DS_Store

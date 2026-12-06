@@ -1,0 +1,54 @@
+package domain
+
+import (
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Timing holds the rules for when a rollout is done.
+type Timing struct {
+	// Settle is how long a service without a health check must keep running
+	// before it counts as ready.
+	Settle time.Duration
+	// Deadline is how long a rollout may stay progressing before it is
+	// reported as degraded.
+	Deadline time.Duration
+}
+
+// Ready reports whether c has finished starting at now.
+func (c *Change) Ready(now time.Time, settle time.Duration) bool {
+	switch {
+	case c.Phase == PhaseReady:
+		return true
+	case c.Phase != PhaseStarting || c.HasHealthcheck || c.RunningSince.IsZero():
+		return false
+	default:
+		return now.Sub(c.RunningSince) >= settle
+	}
+}
+
+// Evaluate works out the rollout's status at now and, unless it is
+// healthy, the reason.
+func (r *Rollout) Evaluate(now time.Time, t Timing) (Status, string) {
+	var failed, waiting []string
+	for i := range r.Changes {
+		c := &r.Changes[i]
+		switch {
+		case c.Phase == PhaseFailed:
+			failed = append(failed, c.Service+" "+c.Detail)
+		case !c.Ready(now, t.Settle):
+			waiting = append(waiting, c.Service)
+		}
+	}
+	switch {
+	case len(failed) > 0:
+		return StatusDegraded, strings.Join(failed, ", ")
+	case len(waiting) == 0:
+		return StatusHealthy, ""
+	case now.Sub(r.Started) >= t.Deadline:
+		return StatusDegraded, fmt.Sprintf("not ready after %s: %s", t.Deadline, strings.Join(waiting, ", "))
+	default:
+		return StatusProgressing, "waiting for " + strings.Join(waiting, ", ")
+	}
+}
