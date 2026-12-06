@@ -1,4 +1,9 @@
-# bellow
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/wordmark-dark.svg">
+    <img src="assets/wordmark-light.svg" alt="bellow" width="280">
+  </picture>
+</p>
 
 Tells you how your Docker Compose deployments went, on Slack or by email,
 the way Argo CD notifications do for Kubernetes.
