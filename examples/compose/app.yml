@@ -1,0 +1,13 @@
+# Any stack opts in with labels. This one posts every update to
+# #shop-deploys and mails on-call only when a deploy fails.
+services:
+  web:
+    image: nginx:1.27.5-alpine
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost"]
+      interval: 10s
+    labels:
+      bellow.enabled: "true"
+      bellow.slack: shop-deploys
+      bellow.email: oncall@example.com
+      bellow.email.on: degraded

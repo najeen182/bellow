@@ -20,23 +20,18 @@ services:
     restart: unless-stopped
     environment:
       TZ: Europe/Berlin # times in emails
-      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       BELLOW_CONFIG: |
         server: prod-1
         docker_host: tcp://socket-proxy:2375
-        notifiers:
-          - name: team
-            slack:
-              webhook_url_env: SLACK_WEBHOOK_URL
-          - name: on-call
-            on: [degraded]
-            email:
-              host: smtp.example.com
-              username: bellow@example.com
-              password_env: SMTP_PASSWORD
-              from: bellow@example.com
-              to: [ops@example.com]
+        slack:
+          token_env: SLACK_BOT_TOKEN
+        email:
+          host: smtp.example.com
+          username: bellow@example.com
+          password_env: SMTP_PASSWORD
+          from: bellow@example.com
     read_only: true
     networks:
       - default # Slack and SMTP
