@@ -99,9 +99,11 @@ when it's degraded.
 | `healthy` | Every changed service is up: its health check passed, or it has none and kept running for `settle` (30s), or it was a one-off job that exited 0. |
 | `degraded` | A changed service exited with an error or its health check failed, or the rollout wasn't done within `progress_deadline` (10m). |
 
-Services recreated together in one project share one rollout. Recreating a
-service with the same image and definition, or a container restarting on its
-own, isn't a rollout and sends nothing.
+Services recreated together in one project share one rollout. A forced
+redeploy with nothing changed (Portainer's redeploy, `up --force-recreate`)
+counts too, and its services show as `redeployed`. A container restarting or
+crashing on its own isn't a rollout and sends nothing, and neither are
+one-off `docker compose run` containers.
 
 ## Labels
 
@@ -235,6 +237,7 @@ A channel that's down doesn't hold up the others.
 
 - Only containers started by Docker Compose are watched, which includes
   Portainer stacks. Plain `docker run` containers are ignored.
+- Scaling a service up with `--scale` shows as a redeploy of that service.
 - Crashes outside a rollout aren't reported. bellow follows deploys; it isn't
   a monitoring tool.
 - A rollout that finishes while bellow is down is missed.
