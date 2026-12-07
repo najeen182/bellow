@@ -216,7 +216,8 @@ environment variables or files, never from the config itself, and they never
 show up in logs. Unknown keys are an error, so a typo doesn't fall back to a
 default.
 
-Set `TZ` (e.g. `Europe/Berlin`) for local times in emails; the default is UTC.
+Slack shows times in each reader's own time zone. For emails, set `TZ`
+(e.g. `Europe/Berlin`); the default is UTC.
 
 ## How it works
 
