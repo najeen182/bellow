@@ -140,7 +140,7 @@ services:
       - docker-api
 
   bellow:
-    image: ghcr.io/najeen182/bellow:0.2.0
+    image: ghcr.io/najeen182/bellow:0.2.1
     restart: unless-stopped
     environment:
       SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN}
