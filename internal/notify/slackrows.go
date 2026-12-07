@@ -46,6 +46,9 @@ func slackRows(rows []row) []any {
 }
 
 func slackChange(r row) string {
+	if r.redeploy {
+		return slackCode(r.to) + " redeployed"
+	}
 	switch r.from {
 	case "":
 		return "new " + slackCode(r.to)

@@ -29,6 +29,7 @@ func TestRow(t *testing.T) {
 		{"other repo shows images", domain.Change{From: "web:1.0", To: "reg/b/web:1.1", Phase: domain.PhaseReady, HasHealthcheck: true}, "web:1.0 → web:1.1", "healthy"},
 		{"new service", domain.Change{To: "web:1", Phase: domain.PhaseStarting}, "new, web:1", "starting"},
 		{"config only", domain.Change{From: "web:1", To: "web:1", Phase: domain.PhaseStarting, HasHealthcheck: true}, "1, config changed", "health check"},
+		{"redeploy", domain.Change{From: "web:1", To: "web:1", Redeploy: true, Phase: domain.PhaseReady}, "1, redeployed", "ready"},
 		{"exit code", domain.Change{From: "web:1", To: "web:2", Phase: domain.PhaseFailed, Detail: "exited with code 137"}, "1 → 2", "exit 137"},
 		{"unhealthy", domain.Change{From: "web:1", To: "web:2", Phase: domain.PhaseFailed, Detail: "health check failed"}, "1 → 2", "unhealthy"},
 	}

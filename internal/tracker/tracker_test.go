@@ -66,16 +66,6 @@ func TestCrashIsDegraded(t *testing.T) {
 	}
 }
 
-func TestUnchangedRecreateIsIgnored(t *testing.T) {
-	var got []domain.Rollout
-	tr := newTracker(&got)
-	tr.Handle(Event{Action: ActionCreate, Container: web("again", "nginx:1.27.4", "sha-old", false), Time: at(0)})
-	tr.Tick(at(3600))
-	if len(got) != 0 {
-		t.Errorf("unchanged recreate reported: %+v", got)
-	}
-}
-
 func TestOldContainerDyingIsIgnored(t *testing.T) {
 	var got []domain.Rollout
 	tr := newTracker(&got)

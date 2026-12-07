@@ -16,7 +16,10 @@ type Change struct {
 	// Container is the container's name, for pointing people at its logs.
 	Container      string
 	HasHealthcheck bool
-	Phase          Phase
+	// Redeploy is set when the service was recreated with the same image
+	// and definition, e.g. a forced redeploy.
+	Redeploy bool
+	Phase    Phase
 	// Detail says why a service failed, e.g. "exited with code 1".
 	Detail       string
 	RunningSince time.Time

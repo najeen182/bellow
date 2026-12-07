@@ -14,7 +14,8 @@ import (
 
 const listJSON = `[
  {"Id":"c1","Image":"nginx:1.27.5","ImageID":"sha256:aaa","Labels":{"com.docker.compose.project":"shop","com.docker.compose.service":"web","com.docker.compose.config-hash":"h1","bellow.enabled":"true","traefik.enable":"true"}},
- {"Id":"c2","Image":"redis","ImageID":"sha256:bbb","Labels":{}}
+ {"Id":"c2","Image":"redis","ImageID":"sha256:bbb","Labels":{}},
+ {"Id":"c3","Image":"nginx:1.27.5","Labels":{"com.docker.compose.project":"shop","com.docker.compose.service":"web","com.docker.compose.oneoff":"True"}}
 ]`
 
 const eventsJSON = `{"Action":"create","Actor":{"ID":"c9","Attributes":{"name":"shop-web-1","image":"nginx:1.27.6","com.docker.compose.project":"shop","com.docker.compose.service":"web","com.docker.compose.image":"sha256:ccc"}},"timeNano":1796567957000000001}
@@ -49,7 +50,7 @@ func fakeDocker(t *testing.T) *Client {
 	return c
 }
 
-func TestContainersSkipsNonCompose(t *testing.T) {
+func TestContainersSkipsNonComposeAndOneOffs(t *testing.T) {
 	list, err := fakeDocker(t).Containers(context.Background())
 	if err != nil {
 		t.Fatal(err)

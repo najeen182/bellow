@@ -17,11 +17,13 @@ type row struct {
 	to      string
 	phase   domain.Phase
 	state   string
+	// redeploy marks a service recreated without changes.
+	redeploy bool
 }
 
 func newRow(c domain.Change) row {
 	from, to := versions(c.From, c.To)
-	return row{service: clip(c.Service), from: from, to: to, phase: c.Phase, state: state(c)}
+	return row{service: clip(c.Service), from: from, to: to, phase: c.Phase, state: state(c), redeploy: c.Redeploy}
 }
 
 // versions shows only the tags when the repository stays the same, which
@@ -58,6 +60,9 @@ func state(c domain.Change) string {
 
 // change describes the version move in plain words.
 func (r row) change() string {
+	if r.redeploy {
+		return r.to + ", redeployed"
+	}
 	switch r.from {
 	case "":
 		return "new, " + r.to

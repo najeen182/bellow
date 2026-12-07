@@ -9,15 +9,16 @@ import (
 // detailUnhealthy is shown when a container's health check fails.
 const detailUnhealthy = "health check failing"
 
-// created opens or extends a rollout when a service comes up with a
-// different image or definition. Recreating it unchanged is ignored.
+// created opens or extends a rollout when a service gets a new container.
+// Compose only does that for a changed service or a forced redeploy;
+// restarts and crashes keep the same container.
 func (t *Tracker) created(e Event) {
 	c := e.Container
 	prev, known := t.seen[c.Key()]
-	t.seen[c.Key()] = c
-	if known && prev.SameDeploy(c) {
-		return
+	if known && prev.ID == c.ID {
+		return // a create we have already seen
 	}
+	t.seen[c.Key()] = c
 
 	r, ok := t.active[c.Project]
 	if !ok {
@@ -30,6 +31,7 @@ func (t *Tracker) created(e Event) {
 		change = &r.Changes[len(r.Changes)-1]
 	}
 	change.To, change.ContainerID, change.Container, change.HasHealthcheck = c.Image, c.ID, c.Name, c.HasHealthcheck
+	change.Redeploy = known && prev.SameDeploy(c)
 	change.Phase, change.Detail = domain.PhaseStarting, ""
 }
 
@@ -37,6 +39,11 @@ func (t *Tracker) created(e Event) {
 func apply(change *domain.Change, e Event) {
 	switch e.Action {
 	case ActionStart:
+		// Compose creates a replacement under a temporary name and renames
+		// it before starting it, so the name to show is the one now.
+		if e.Container.Name != "" {
+			change.Container = e.Container.Name
+		}
 		if change.Phase == domain.PhaseStarting {
 			change.RunningSince = e.Time
 		}

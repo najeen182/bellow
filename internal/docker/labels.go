@@ -12,13 +12,16 @@ const (
 	labelService    = "com.docker.compose.service"
 	labelImageID    = "com.docker.compose.image"
 	labelConfigHash = "com.docker.compose.config-hash"
+	labelOneOff     = "com.docker.compose.oneoff"
+	oneOff          = "True"
 	attrName        = "name"
 	attrImage       = "image"
 	attrExitCode    = "exitCode"
 )
 
 // fromLabels builds a Container from compose labels. ok is false when the
-// container was not started by Compose.
+// container was not started by Compose, or is a one-off from
+// "docker compose run", which is a task rather than a deploy.
 func fromLabels(id string, labels map[string]string) (domain.Container, bool) {
 	c := domain.Container{
 		ID:         id,
@@ -30,7 +33,7 @@ func fromLabels(id string, labels map[string]string) (domain.Container, bool) {
 		ConfigHash: labels[labelConfigHash],
 		Labels:     bellowLabels(labels),
 	}
-	return c, c.Project != "" && c.Service != ""
+	return c, c.Project != "" && c.Service != "" && labels[labelOneOff] != oneOff
 }
 
 // bellowLabels keeps only the labels bellow reads, so a container with
