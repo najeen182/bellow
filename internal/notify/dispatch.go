@@ -26,18 +26,26 @@ type delivery struct {
 type Dispatcher struct {
 	notifiers map[string]Notifier
 	allow     domain.Allowlists
+	limit     *limiter
 	log       *slog.Logger
 	dryRun    bool
 	backoff   time.Duration
 	queue     chan delivery
 }
 
-// NewDispatcher sends through notifiers, keyed by channel name, to the
-// targets allow permits. With dryRun it only logs.
-func NewDispatcher(notifiers map[string]Notifier, allow domain.Allowlists, log *slog.Logger, dryRun bool) *Dispatcher {
+// Options say where labels may send and how often.
+type Options struct {
+	Allow domain.Allowlists
+	Limit Limit
+	// DryRun logs messages instead of sending them.
+	DryRun bool
+}
+
+// NewDispatcher sends through notifiers, keyed by channel name.
+func NewDispatcher(notifiers map[string]Notifier, log *slog.Logger, opts Options) *Dispatcher {
 	return &Dispatcher{
-		notifiers: notifiers, allow: allow, log: log, dryRun: dryRun,
-		backoff: firstBackoff, queue: make(chan delivery, queueSize),
+		notifiers: notifiers, allow: opts.Allow, limit: newLimiter(opts.Limit), log: log,
+		dryRun: opts.DryRun, backoff: firstBackoff, queue: make(chan delivery, queueSize),
 	}
 }
 
@@ -63,30 +71,5 @@ func (d *Dispatcher) Publish(m Message) {
 			continue
 		}
 		d.queueTargets(log, sub, m, queued)
-	}
-}
-
-// queueTargets queues m for each of sub's targets not queued yet. Targets
-// outside the allow list are dropped here, before they take a queue slot.
-func (d *Dispatcher) queueTargets(log *slog.Logger, sub domain.Subscription, m Message, queued map[string]bool) {
-	for _, target := range sub.Targets {
-		key := sub.Channel + "|" + target
-		if queued[key] {
-			continue
-		}
-		queued[key] = true
-		if !d.allow.Allows(sub.Channel, target) {
-			log.Warn("label names a target the config does not allow, skipping", "channel", sub.Channel, "target", target)
-			continue
-		}
-		d.enqueue(log, delivery{channel: sub.Channel, target: target, msg: m})
-	}
-}
-
-func (d *Dispatcher) enqueue(log *slog.Logger, job delivery) {
-	select {
-	case d.queue <- job:
-	default:
-		log.Warn("notification queue full, dropping", "channel", job.channel, "target", job.target)
 	}
 }

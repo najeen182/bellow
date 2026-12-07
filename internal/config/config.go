@@ -27,6 +27,7 @@ type Config struct {
 	Deadline      time.Duration `yaml:"progress_deadline"`
 	AnnounceAfter time.Duration `yaml:"announce_after"`
 	LogLevel      string        `yaml:"log_level"`
+	RateLimit     RateLimit     `yaml:"rate_limit"`
 	Slack         *Slack        `yaml:"slack"`
 	Email         *Email        `yaml:"email"`
 }

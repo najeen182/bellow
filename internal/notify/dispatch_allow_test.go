@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/najeen182/bellow/internal/domain"
 )
@@ -25,5 +26,23 @@ func TestDispatchSkipsTargetsNotAllowed(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "target=general") || !strings.Contains(logs.String(), "target=b@evil.example") {
 		t.Errorf("no warning for skipped targets: %s", logs.String())
+	}
+}
+
+func TestDispatchRateLimitsTargets(t *testing.T) {
+	var logs bytes.Buffer
+	d := newDispatcher(&fakeNotifier{}, nil, &logs)
+	d.limit = newLimiter(Limit{PerTarget: 1, Window: time.Hour})
+	labels := map[string]string{domain.LabelEnabled: "true", "bellow.slack": "deploys"}
+	first, result, second := labelled(domain.StatusProgressing, labels), labelled(domain.StatusHealthy, labels), labelled(domain.StatusProgressing, labels)
+	second.Rollout.Started = second.Rollout.Started.Add(time.Minute)
+	for _, m := range []Message{first, result, second} {
+		d.Publish(m)
+	}
+	if len(d.queue) != 2 {
+		t.Errorf("queued %d, want the first rollout's progressing and result only", len(d.queue))
+	}
+	if !strings.Contains(logs.String(), "rate limit reached") {
+		t.Errorf("no warning: %s", logs.String())
 	}
 }
