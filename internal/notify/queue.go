@@ -16,7 +16,7 @@ func (d *Dispatcher) queueTargets(log *slog.Logger, sub domain.Subscription, m M
 			continue
 		}
 		queued[key] = true
-		if !d.allow.Allows(sub.Channel, target) {
+		if !d.allow.Allows(m.Rollout.Project, sub.Channel, target) {
 			log.Warn("label names a target the config does not allow, skipping", "channel", sub.Channel, "target", target)
 			continue
 		}

@@ -30,6 +30,8 @@ type Config struct {
 	RateLimit     RateLimit     `yaml:"rate_limit"`
 	Slack         *Slack        `yaml:"slack"`
 	Email         *Email        `yaml:"email"`
+	// Projects pins projects to exact targets; see Project.
+	Projects map[string]Project `yaml:"projects"`
 }
 
 // Slack is a bot token with the chat:write scope. The token is a secret.
