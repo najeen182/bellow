@@ -16,6 +16,9 @@ func (c *Config) validate() error {
 		if err := oneSecret("slack.token", c.Slack.TokenEnv, c.Slack.TokenFile, true); err != nil {
 			return err
 		}
+		if err := validateAllowed("slack.allowed_channels", c.Slack.AllowedChannels, validSlackChannel); err != nil {
+			return err
+		}
 	}
 	if c.Email != nil {
 		return c.Email.validate()

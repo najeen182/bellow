@@ -9,9 +9,9 @@ import (
 // slackChannel matches a channel name (with or without #) or a channel ID.
 var slackChannel = regexp.MustCompile(`^#?[a-z0-9][a-z0-9._-]{0,79}$|^[CG][A-Z0-9]{8,12}$`)
 
-// validTarget checks a target taken from a label before it goes anywhere
+// ValidTarget checks a target taken from a label before it goes anywhere
 // near an API call or a mail header.
-func validTarget(channel, target string) bool {
+func ValidTarget(channel, target string) bool {
 	switch channel {
 	case ChannelSlack:
 		return slackChannel.MatchString(target)

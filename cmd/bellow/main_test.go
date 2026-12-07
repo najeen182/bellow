@@ -17,19 +17,31 @@ func (r *recorder) Send(_ context.Context, _ notify.Message, target string) erro
 	return nil
 }
 
+var prod1 = config.Config{Server: "prod-1"}
+
 func TestSendTest(t *testing.T) {
 	slack := &recorder{}
 	notifiers := map[string]notify.Notifier{"slack": slack}
-	err := sendTest(context.Background(), "prod-1", notifiers, map[string]string{"slack": "ops,deploys", "email": ""})
+	err := sendTest(context.Background(), prod1, notifiers, map[string]string{"slack": "ops,deploys", "email": ""})
 	if err != nil || strings.Join(slack.targets, ",") != "ops,deploys" {
 		t.Errorf("sent to %v, err %v", slack.targets, err)
 	}
-	err = sendTest(context.Background(), "prod-1", notifiers, map[string]string{"email": "a@example.com"})
+	err = sendTest(context.Background(), prod1, notifiers, map[string]string{"email": "a@example.com"})
 	if err == nil || !strings.Contains(err.Error(), "not set up") {
 		t.Errorf("email without config: %v", err)
 	}
-	if err := sendTest(context.Background(), "prod-1", notifiers, map[string]string{}); err == nil {
+	if err := sendTest(context.Background(), prod1, notifiers, map[string]string{}); err == nil {
 		t.Error("no targets accepted")
+	}
+}
+
+func TestSendTestFollowsAllowList(t *testing.T) {
+	slack := &recorder{}
+	notifiers := map[string]notify.Notifier{"slack": slack}
+	cfg := config.Config{Server: "prod-1", Slack: &config.Slack{AllowedChannels: []string{"deploys"}}}
+	err := sendTest(context.Background(), cfg, notifiers, map[string]string{"slack": "deploys,general"})
+	if err == nil || !strings.Contains(err.Error(), "slack general: not allowed") || strings.Join(slack.targets, ",") != "deploys" {
+		t.Errorf("sent to %v, err %v", slack.targets, err)
 	}
 }
 

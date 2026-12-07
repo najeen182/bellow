@@ -33,7 +33,7 @@ func (e *Email) validate() error {
 	if !domain.ValidAddress(e.From) {
 		return fmt.Errorf("email.from: %q is not a plain address like bellow@example.com", e.From)
 	}
-	return nil
+	return validateAllowed("email.allowed_domains", e.AllowedDomains, domain.ValidDomain)
 }
 
 // oneSecret checks that a secret comes from exactly one of an env var or a

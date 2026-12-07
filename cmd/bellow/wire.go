@@ -23,7 +23,7 @@ func watch(ctx context.Context, cfg config.Config, notifiers map[string]notify.N
 	if err != nil {
 		return err
 	}
-	dispatcher := notify.NewDispatcher(notifiers, log, dryRun)
+	dispatcher := notify.NewDispatcher(notifiers, cfg.Allowlists(), log, dryRun)
 	go dispatcher.Run(ctx)
 
 	watcher := &app.Watcher{

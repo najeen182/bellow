@@ -25,16 +25,20 @@ type delivery struct {
 // handling.
 type Dispatcher struct {
 	notifiers map[string]Notifier
+	allow     domain.Allowlists
 	log       *slog.Logger
 	dryRun    bool
 	backoff   time.Duration
 	queue     chan delivery
 }
 
-// NewDispatcher sends through notifiers, keyed by channel name. With dryRun
-// it only logs.
-func NewDispatcher(notifiers map[string]Notifier, log *slog.Logger, dryRun bool) *Dispatcher {
-	return &Dispatcher{notifiers: notifiers, log: log, dryRun: dryRun, backoff: firstBackoff, queue: make(chan delivery, queueSize)}
+// NewDispatcher sends through notifiers, keyed by channel name, to the
+// targets allow permits. With dryRun it only logs.
+func NewDispatcher(notifiers map[string]Notifier, allow domain.Allowlists, log *slog.Logger, dryRun bool) *Dispatcher {
+	return &Dispatcher{
+		notifiers: notifiers, allow: allow, log: log, dryRun: dryRun,
+		backoff: firstBackoff, queue: make(chan delivery, queueSize),
+	}
 }
 
 // Publish queues m for every target its labels subscribe. It never blocks:
@@ -58,12 +62,24 @@ func (d *Dispatcher) Publish(m Message) {
 			log.Warn("labels ask for "+sub.Channel+" but it is not configured", "channel", sub.Channel)
 			continue
 		}
-		for _, target := range sub.Targets {
-			if key := sub.Channel + "|" + target; !queued[key] {
-				queued[key] = true
-				d.enqueue(log, delivery{channel: sub.Channel, target: target, msg: m})
-			}
+		d.queueTargets(log, sub, m, queued)
+	}
+}
+
+// queueTargets queues m for each of sub's targets not queued yet. Targets
+// outside the allow list are dropped here, before they take a queue slot.
+func (d *Dispatcher) queueTargets(log *slog.Logger, sub domain.Subscription, m Message, queued map[string]bool) {
+	for _, target := range sub.Targets {
+		key := sub.Channel + "|" + target
+		if queued[key] {
+			continue
 		}
+		queued[key] = true
+		if !d.allow.Allows(sub.Channel, target) {
+			log.Warn("label names a target the config does not allow, skipping", "channel", sub.Channel, "target", target)
+			continue
+		}
+		d.enqueue(log, delivery{channel: sub.Channel, target: target, msg: m})
 	}
 }
 
