@@ -308,11 +308,31 @@ replace the "deploying" message.
 | `email.password_env`, `email.password_file` | | Required with `username`. |
 | `email.from` | required | A plain address, no display name. |
 | `email.allowed_domains` | any | Domains labels may send mail to, e.g. `[example.com]`. Exact match, so subdomains need their own entry. Others are skipped with a warning. |
+| `projects.<name>.slack`, `projects.<name>.email` | | Pins a compose project or Swarm stack to exact channels and addresses. See [shared hosts](#shared-hosts). |
 
 You need `slack`, `email` or both. Tokens and passwords only come from
 environment variables or files, never from the config itself, and they never
 show up in logs. Unknown keys are an error, so a typo doesn't fall back to a
 default.
+
+### Shared hosts
+
+bellow can't tell a real compose container from one that only carries
+compose labels: anyone who can create a container can give it
+`com.docker.compose.project: shop`, and its `bellow.*` labels then count
+for `shop`. When several teams deploy to one host, pin each project to its
+targets so a forged container can't add its own:
+
+```yaml
+projects:
+  shop:
+    slack: [shop-deploys]
+    email: [team@example.com, oncall@example.com]
+```
+
+A listed project sends only to those targets, and only on the channels it
+lists. Its labels still choose among them and set `.on`. Projects that
+aren't listed follow `allowed_channels` and `allowed_domains` alone.
 
 Slack shows times in each reader's own time zone. For emails, set `TZ`
 (e.g. `Europe/Berlin`); the default is UTC.
@@ -343,9 +363,13 @@ A channel that's down doesn't hold up the others.
 
 ## Limitations
 
-- Only containers started by Docker Compose and Swarm services are watched,
+- Only containers with Compose labels and Swarm services are watched,
   which includes Portainer stacks. Plain `docker run` containers are
-  ignored.
+  ignored, unless someone adds Compose labels to them by hand.
+- Anyone who can create containers can make one claim to be part of any
+  project. Pinning [projects](#shared-hosts) stops it from adding targets,
+  but it can still start a fake rollout that goes to that project's real
+  targets. Only the Docker access you hand out can prevent that.
 - On Swarm, only updates of existing services are reported, not services
   created by a stack's first deploy. Run bellow on a manager node.
 - Scaling a service up with `--scale` shows as a redeploy of that service.

@@ -24,7 +24,7 @@ func watch(ctx context.Context, cfg config.Config, notifiers map[string]notify.N
 		return err
 	}
 	dispatcher := notify.NewDispatcher(notifiers, log, notify.Options{
-		Allow: cfg.Allowlists(), Limit: cfg.RateLimit.Limit(), DryRun: dryRun,
+		Allow: cfg.Policy(), Limit: cfg.RateLimit.Limit(), DryRun: dryRun,
 	})
 	go dispatcher.Run(ctx)
 

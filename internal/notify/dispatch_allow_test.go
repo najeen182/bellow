@@ -12,7 +12,7 @@ import (
 func TestDispatchSkipsTargetsNotAllowed(t *testing.T) {
 	var logs bytes.Buffer
 	d := newDispatcher(&fakeNotifier{}, &fakeNotifier{}, &logs)
-	d.allow = domain.Allowlists{domain.ChannelSlack: {"deploys"}, domain.ChannelEmail: {"example.com"}}
+	d.allow = domain.Policy{Global: domain.Allowlists{domain.ChannelSlack: {"deploys"}, domain.ChannelEmail: {"example.com"}}}
 	d.Publish(labelled(domain.StatusHealthy, map[string]string{
 		domain.LabelEnabled: "true", "bellow.slack": "deploys,general", "bellow.email": "a@example.com,b@evil.example",
 	}))
@@ -44,5 +44,17 @@ func TestDispatchRateLimitsTargets(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "rate limit reached") {
 		t.Errorf("no warning: %s", logs.String())
+	}
+}
+
+func TestDispatchFollowsPinnedProjects(t *testing.T) {
+	var logs bytes.Buffer
+	d := newDispatcher(&fakeNotifier{}, &fakeNotifier{}, &logs)
+	d.allow = domain.Policy{Projects: map[string]domain.Allowlists{"shop": {domain.ChannelEmail: {"team@example.com"}}}}
+	d.Publish(labelled(domain.StatusHealthy, map[string]string{
+		domain.LabelEnabled: "true", "bellow.slack": "shop-deploys", "bellow.email": "team@example.com,intruder@example.com",
+	}))
+	if len(d.queue) != 1 || (<-d.queue).target != "team@example.com" {
+		t.Errorf("pinned project sent beyond its targets: %s", logs.String())
 	}
 }

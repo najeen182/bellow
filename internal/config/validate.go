@@ -24,7 +24,9 @@ func (c *Config) validate() error {
 		}
 	}
 	if c.Email != nil {
-		return c.Email.validate()
+		if err := c.Email.validate(); err != nil {
+			return err
+		}
 	}
-	return nil
+	return c.validateProjects()
 }

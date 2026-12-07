@@ -25,7 +25,7 @@ type delivery struct {
 // handling.
 type Dispatcher struct {
 	notifiers map[string]Notifier
-	allow     domain.Allowlists
+	allow     domain.Policy
 	limit     *limiter
 	log       *slog.Logger
 	dryRun    bool
@@ -35,7 +35,7 @@ type Dispatcher struct {
 
 // Options say where labels may send and how often.
 type Options struct {
-	Allow domain.Allowlists
+	Allow domain.Policy
 	Limit Limit
 	// DryRun logs messages instead of sending them.
 	DryRun bool
