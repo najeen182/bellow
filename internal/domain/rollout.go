@@ -19,7 +19,9 @@ type Change struct {
 	// Redeploy is set when the service was recreated with the same image
 	// and definition, e.g. a forced redeploy.
 	Redeploy bool
-	Phase    Phase
+	// Swarm marks a Swarm service; Swarm decides when its update is done.
+	Swarm bool
+	Phase Phase
 	// Detail says why a service failed, e.g. "exited with code 1".
 	Detail       string
 	RunningSince time.Time

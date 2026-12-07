@@ -45,10 +45,15 @@ func (t *Tracker) Baseline(containers []domain.Container) {
 
 // Handle applies one event, then checks whether anything finished.
 func (t *Tracker) Handle(e Event) {
-	if e.Action == ActionCreate {
+	switch e.Action {
+	case ActionCreate:
 		t.created(e)
-	} else if change := t.changeFor(e.Container); change != nil {
-		apply(change, e)
+	case ActionUpdateStarted:
+		t.updateStarted(e)
+	default:
+		if change := t.changeFor(e.Container); change != nil {
+			apply(change, e)
+		}
 	}
 	t.Tick(e.Time)
 }

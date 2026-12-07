@@ -12,12 +12,14 @@ import (
 
 const eventsPath = "/events"
 
-// watchedActions are the container events bellow asks Docker for. Docker
-// matches health_status against "health_status: healthy" and the like.
-var watchedActions = []string{"create", "start", "die", "health_status"}
+// watchedActions are the events bellow asks Docker for: container events
+// and Swarm service updates. Docker matches health_status against
+// "health_status: healthy" and the like.
+var watchedActions = []string{"create", "start", "die", "health_status", actionUpdate}
 
 // rawEvent is the part of a Docker event bellow reads.
 type rawEvent struct {
+	Type   string `json:"Type"`
 	Action string `json:"Action"`
 	Actor  struct {
 		ID         string            `json:"ID"`
@@ -30,7 +32,7 @@ type rawEvent struct {
 // stream breaks, calling fn for each. It returns the time of the last event
 // so a caller can resume from there.
 func (c *Client) Events(ctx context.Context, since time.Time, fn func(tracker.Event)) (time.Time, error) {
-	query := filters(map[string][]string{"type": {"container"}, "event": watchedActions})
+	query := filters(map[string][]string{"type": {"container", typeService}, "event": watchedActions})
 	query.Set("since", sinceParam(since))
 	body, err := c.get(ctx, eventsPath, query)
 	if err != nil {
@@ -52,8 +54,11 @@ func (c *Client) Events(ctx context.Context, since time.Time, fn func(tracker.Ev
 }
 
 func toEvent(raw rawEvent) (tracker.Event, bool) {
+	if raw.Type == typeService {
+		return serviceEvent(raw)
+	}
 	ct, ok := fromLabels(raw.Actor.ID, raw.Actor.Attributes)
-	if !ok {
+	if !ok || raw.Action == actionUpdate {
 		return tracker.Event{}, false
 	}
 	code, _ := strconv.Atoi(raw.Actor.Attributes[attrExitCode]) // absent except on die

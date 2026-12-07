@@ -20,11 +20,23 @@ const (
 	ActionUnhealthy Action = "health_status: unhealthy"
 )
 
+// Actions for Swarm service updates. They are bellow's own names, mapped
+// from the service's update state.
+const (
+	ActionUpdateStarted   Action = "swarm update started"
+	ActionUpdateCompleted Action = "swarm update completed"
+	ActionUpdateFailed    Action = "swarm update failed"
+)
+
 // Event is one container event. Container is filled in fully for create
 // events; for the others only ID and Project are needed.
 type Event struct {
 	Action    Action
 	Container domain.Container
 	ExitCode  int
-	Time      time.Time
+	// Previous is the image a Swarm service is updated from.
+	Previous string
+	// Detail says why a Swarm update failed.
+	Detail string
+	Time   time.Time
 }

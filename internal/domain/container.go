@@ -14,6 +14,8 @@ type Container struct {
 	HasHealthcheck bool
 	// Labels holds only the bellow.* labels, which say who to notify.
 	Labels map[string]string
+	// Swarm marks a Swarm service, standing in for its containers.
+	Swarm bool
 }
 
 // Key identifies the service the container belongs to.

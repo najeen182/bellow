@@ -19,17 +19,7 @@ func (t *Tracker) created(e Event) {
 		return // a create we have already seen
 	}
 	t.seen[c.Key()] = c
-
-	r, ok := t.active[c.Project]
-	if !ok {
-		r = &domain.Rollout{Project: c.Project, Started: e.Time, Status: domain.StatusProgressing}
-		t.active[c.Project] = r
-	}
-	change := r.Change(c.Service)
-	if change == nil {
-		r.Changes = append(r.Changes, domain.Change{Service: c.Service, From: prev.Image})
-		change = &r.Changes[len(r.Changes)-1]
-	}
+	change := t.change(c, prev.Image, e.Time)
 	change.To, change.ContainerID, change.Container, change.HasHealthcheck = c.Image, c.ID, c.Name, c.HasHealthcheck
 	change.Redeploy = known && prev.SameDeploy(c)
 	change.Phase, change.Detail = domain.PhaseStarting, ""
@@ -55,6 +45,12 @@ func apply(change *domain.Change, e Event) {
 		change.Phase, change.Detail = domain.PhaseFailed, detailUnhealthy
 	case ActionDie:
 		died(change, e.ExitCode)
+	case ActionUpdateCompleted:
+		if change.Phase == domain.PhaseStarting {
+			change.Phase = domain.PhaseReady
+		}
+	case ActionUpdateFailed:
+		change.Phase, change.Detail = domain.PhaseFailed, e.Detail
 	}
 }
 
