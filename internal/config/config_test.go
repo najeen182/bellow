@@ -24,6 +24,9 @@ func TestParseDefaults(t *testing.T) {
 	if cfg.Settle != DefaultSettle || cfg.Deadline != DefaultDeadline || cfg.AnnounceAfter != DefaultAnnounceAfter {
 		t.Errorf("timing defaults %+v", cfg)
 	}
+	if cfg.RateLimit != (RateLimit{PerTarget: DefaultRatePerTarget, Window: DefaultRateWindow}) {
+		t.Errorf("rate limit defaults %+v", cfg.RateLimit)
+	}
 	if cfg.Email.Port != 587 || cfg.Email.TLS != "starttls" {
 		t.Errorf("email defaults %+v", cfg.Email)
 	}
@@ -43,6 +46,11 @@ func TestParseErrors(t *testing.T) {
 		"display name from": {"from: bellow@example.com", `from: "Bellow <bellow@example.com>"`, "plain address"},
 		"no password":       {"password_env: SMTP_PASSWORD", "", "email.password"},
 		"deadline < settle": {"server: prod-1", "server: prod-1\nsettle: 20m", "progress_deadline"},
+		"bad channel":       {"token_env: SLACK_BOT_TOKEN", "token_env: S\n  allowed_channels: [\"Not A Channel\"]", "slack.allowed_channels"},
+		"empty channels":    {"token_env: SLACK_BOT_TOKEN", "token_env: S\n  allowed_channels: []", "at least one"},
+		"address as domain": {"from: bellow@example.com", "from: bellow@example.com\n  allowed_domains: [ops@example.com]", "email.allowed_domains"},
+		"negative rate":     {"server: prod-1", "server: prod-1\nrate_limit: {per_target: -1}", "rate_limit"},
+		"empty domains":     {"from: bellow@example.com", "from: bellow@example.com\n  allowed_domains: []", "at least one"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -51,6 +59,19 @@ func TestParseErrors(t *testing.T) {
 				t.Errorf("got %v, want error containing %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestAllowlists(t *testing.T) {
+	yaml := strings.Replace(valid, "token_env: SLACK_BOT_TOKEN", "token_env: S\n  allowed_channels: [deploys]", 1)
+	yaml = strings.Replace(yaml, "from: bellow@example.com", "from: bellow@example.com\n  allowed_domains: [example.com]", 1)
+	cfg, err := Parse([]byte(yaml), "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	allow := cfg.Allowlists()
+	if !allow.Allows("slack", "deploys") || allow.Allows("slack", "general") || allow.Allows("email", "x@gmail.com") {
+		t.Errorf("allowlists %v", allow)
 	}
 }
 

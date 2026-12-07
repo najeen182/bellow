@@ -48,6 +48,7 @@ func (c *Config) applyDefaults() {
 	setDuration(&c.Settle, DefaultSettle)
 	setDuration(&c.Deadline, DefaultDeadline)
 	setDuration(&c.AnnounceAfter, DefaultAnnounceAfter)
+	c.RateLimit.applyDefaults()
 	if c.Email != nil {
 		c.Email.applyDefaults()
 	}

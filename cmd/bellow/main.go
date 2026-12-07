@@ -85,7 +85,7 @@ func command(name string, args []string) error {
 
 	if name == "test" {
 		targets := map[string]string{domain.ChannelSlack: *slack, domain.ChannelEmail: *email}
-		return sendTest(ctx, cfg.Server, notifiers, targets)
+		return sendTest(ctx, cfg, notifiers, targets)
 	}
 	return watch(ctx, cfg, notifiers, *dryRun)
 }

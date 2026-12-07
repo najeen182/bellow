@@ -27,6 +27,7 @@ type Config struct {
 	Deadline      time.Duration `yaml:"progress_deadline"`
 	AnnounceAfter time.Duration `yaml:"announce_after"`
 	LogLevel      string        `yaml:"log_level"`
+	RateLimit     RateLimit     `yaml:"rate_limit"`
 	Slack         *Slack        `yaml:"slack"`
 	Email         *Email        `yaml:"email"`
 }
@@ -35,6 +36,8 @@ type Config struct {
 type Slack struct {
 	TokenEnv  string `yaml:"token_env"`
 	TokenFile string `yaml:"token_file"`
+	// AllowedChannels limits the channels labels may name. Empty allows any.
+	AllowedChannels []string `yaml:"allowed_channels"`
 }
 
 // Email is the SMTP server mail is sent through.
@@ -46,6 +49,8 @@ type Email struct {
 	PasswordEnv  string `yaml:"password_env"`
 	PasswordFile string `yaml:"password_file"`
 	From         string `yaml:"from"`
+	// AllowedDomains limits the addresses labels may name. Empty allows any.
+	AllowedDomains []string `yaml:"allowed_domains"`
 }
 
 // Level returns the configured log level.

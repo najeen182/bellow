@@ -27,11 +27,13 @@ services:
         docker_host: tcp://socket-proxy:2375
         slack:
           token_env: SLACK_BOT_TOKEN
+          allowed_channels: [shop-deploys]
         email:
           host: smtp.example.com
           username: bellow@example.com
           password_env: SMTP_PASSWORD
           from: bellow@example.com
+          allowed_domains: [example.com]
     read_only: true
     networks:
       - default # Slack and SMTP

@@ -25,16 +25,28 @@ type delivery struct {
 // handling.
 type Dispatcher struct {
 	notifiers map[string]Notifier
+	allow     domain.Allowlists
+	limit     *limiter
 	log       *slog.Logger
 	dryRun    bool
 	backoff   time.Duration
 	queue     chan delivery
 }
 
-// NewDispatcher sends through notifiers, keyed by channel name. With dryRun
-// it only logs.
-func NewDispatcher(notifiers map[string]Notifier, log *slog.Logger, dryRun bool) *Dispatcher {
-	return &Dispatcher{notifiers: notifiers, log: log, dryRun: dryRun, backoff: firstBackoff, queue: make(chan delivery, queueSize)}
+// Options say where labels may send and how often.
+type Options struct {
+	Allow domain.Allowlists
+	Limit Limit
+	// DryRun logs messages instead of sending them.
+	DryRun bool
+}
+
+// NewDispatcher sends through notifiers, keyed by channel name.
+func NewDispatcher(notifiers map[string]Notifier, log *slog.Logger, opts Options) *Dispatcher {
+	return &Dispatcher{
+		notifiers: notifiers, allow: opts.Allow, limit: newLimiter(opts.Limit), log: log,
+		dryRun: opts.DryRun, backoff: firstBackoff, queue: make(chan delivery, queueSize),
+	}
 }
 
 // Publish queues m for every target its labels subscribe. It never blocks:
@@ -58,19 +70,6 @@ func (d *Dispatcher) Publish(m Message) {
 			log.Warn("labels ask for "+sub.Channel+" but it is not configured", "channel", sub.Channel)
 			continue
 		}
-		for _, target := range sub.Targets {
-			if key := sub.Channel + "|" + target; !queued[key] {
-				queued[key] = true
-				d.enqueue(log, delivery{channel: sub.Channel, target: target, msg: m})
-			}
-		}
-	}
-}
-
-func (d *Dispatcher) enqueue(log *slog.Logger, job delivery) {
-	select {
-	case d.queue <- job:
-	default:
-		log.Warn("notification queue full, dropping", "channel", job.channel, "target", job.target)
+		d.queueTargets(log, sub, m, queued)
 	}
 }

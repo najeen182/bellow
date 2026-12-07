@@ -71,7 +71,7 @@ func subscription(channel string, targets []string, on string) (Subscription, er
 		return Subscription{}, fmt.Errorf("%s: more than %d targets", label, maxTargets)
 	}
 	for _, target := range targets {
-		if !validTarget(channel, target) {
+		if !ValidTarget(channel, target) {
 			return Subscription{}, fmt.Errorf("%s: %q is not a valid %s target", label, target, channel)
 		}
 	}

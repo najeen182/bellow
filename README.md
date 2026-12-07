@@ -174,11 +174,13 @@ services:
         docker_host: tcp://socket-proxy:2375
         slack:
           token_env: SLACK_BOT_TOKEN
+          allowed_channels: [shop-deploys]
         email:
           host: smtp.example.com
           username: bellow@example.com
           password_env: SMTP_PASSWORD
           from: bellow@example.com
+          allowed_domains: [example.com]
     read_only: true
     networks:
       - default
@@ -228,14 +230,18 @@ replace the "deploying" message.
 | `progress_deadline` | `10m` | How long a rollout may take before it's reported as degraded. |
 | `announce_after` | `10s` | When to send the `progressing` message. `0s` sends it straight away. |
 | `log_level` | `info` | `debug`, `info`, `warn` or `error`. |
+| `rate_limit.per_target` | `10` | Rollouts each Slack channel or email address hears about per `window`. A rollout's `progressing` message and its result count once. Over the limit, messages are skipped with a warning. |
+| `rate_limit.window` | `1h` | |
 | `slack.token_env` | | Environment variable holding the bot token. |
 | `slack.token_file` | | File holding it, e.g. a Docker secret. |
+| `slack.allowed_channels` | any | Channels labels may name, written the way labels write them (`deploys`, or an ID like `C0123456789`). Others are skipped with a warning. |
 | `email.host` | required | SMTP server. |
 | `email.port` | `587` | |
 | `email.tls` | `starttls`, `tls` on port 465 | `starttls` refuses servers that don't offer it. `none` is only allowed without a login, for a relay on a private network. |
 | `email.username` | | Leave out for a server that doesn't need a login. |
 | `email.password_env`, `email.password_file` | | Required with `username`. |
 | `email.from` | required | A plain address, no display name. |
+| `email.allowed_domains` | any | Domains labels may send mail to, e.g. `[example.com]`. Exact match, so subdomains need their own entry. Others are skipped with a warning. |
 
 You need `slack`, `email` or both. Tokens and passwords only come from
 environment variables or files, never from the config itself, and they never
@@ -271,7 +277,9 @@ A channel that's down doesn't hold up the others.
 - The result replaces the `progressing` Slack message only if bellow posted
   it since it last started. Email always sends a new mail.
 - Anyone who can deploy a stack can point its labels at any channel the bot
-  is in, or any address. Invite the bot only where that's fine.
+  is in, or any address, unless `slack.allowed_channels` and
+  `email.allowed_domains` say otherwise. Set them on shared hosts.
+  Redeploying in a loop is capped by `rate_limit`.
 
 ## Planned
 

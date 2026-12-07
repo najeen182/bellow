@@ -9,11 +9,17 @@ func (c *Config) validate() error {
 	if c.Settle < 0 || c.Deadline <= c.Settle || c.AnnounceAfter < 0 {
 		return errors.New("settle, progress_deadline, announce_after: progress_deadline must be longer than settle, none negative")
 	}
+	if err := c.RateLimit.validate(); err != nil {
+		return err
+	}
 	if c.Slack == nil && c.Email == nil {
 		return errors.New("set up slack, email or both")
 	}
 	if c.Slack != nil {
 		if err := oneSecret("slack.token", c.Slack.TokenEnv, c.Slack.TokenFile, true); err != nil {
+			return err
+		}
+		if err := validateAllowed("slack.allowed_channels", c.Slack.AllowedChannels, validSlackChannel); err != nil {
 			return err
 		}
 	}

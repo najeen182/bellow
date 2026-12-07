@@ -41,7 +41,7 @@ func newDispatcher(slack, email Notifier, logs *bytes.Buffer) *Dispatcher {
 	if email != nil {
 		notifiers[domain.ChannelEmail] = email
 	}
-	d := NewDispatcher(notifiers, slog.New(slog.NewTextHandler(logs, nil)), false)
+	d := NewDispatcher(notifiers, slog.New(slog.NewTextHandler(logs, nil)), Options{})
 	d.backoff = time.Millisecond
 	return d
 }
