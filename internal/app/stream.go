@@ -43,9 +43,12 @@ func (w *Watcher) stream(ctx context.Context, since time.Time, out chan<- tracke
 	}
 }
 
-// complete inspects newly created containers, which events describe only
-// partly. A container that is already gone is skipped.
+// complete inspects newly created containers and Swarm services, which
+// events describe only partly. One that is already gone is skipped.
 func (w *Watcher) complete(ctx context.Context, e tracker.Event) (tracker.Event, bool) {
+	if e.Container.Swarm {
+		return w.completeService(ctx, e)
+	}
 	if e.Action != tracker.ActionCreate {
 		return e, true
 	}

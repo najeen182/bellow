@@ -33,6 +33,14 @@ func (f *fakeDocker) Inspect(_ context.Context, c domain.Container) (domain.Cont
 	return c, c.ID != "gone", nil
 }
 
+func (f *fakeDocker) Services(context.Context) ([]domain.Container, error) { return nil, nil }
+
+func (f *fakeDocker) CompleteService(_ context.Context, e tracker.Event) (tracker.Event, bool, error) {
+	e.Container.Project, e.Container.Service, e.Container.Image = "stack", "api", "api:2"
+	e.Previous = "api:1"
+	return e, true, nil
+}
+
 func (f *fakeDocker) Events(ctx context.Context, since time.Time, fn func(tracker.Event)) (time.Time, error) {
 	f.mu.Lock()
 	f.calls++

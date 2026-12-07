@@ -22,6 +22,8 @@ type Docker interface {
 	Containers(ctx context.Context) ([]domain.Container, error)
 	Inspect(ctx context.Context, c domain.Container) (full domain.Container, found bool, err error)
 	Events(ctx context.Context, since time.Time, fn func(tracker.Event)) (time.Time, error)
+	Services(ctx context.Context) ([]domain.Container, error)
+	CompleteService(ctx context.Context, e tracker.Event) (tracker.Event, bool, error)
 }
 
 // Watcher follows one Docker host and publishes rollout updates.
@@ -45,8 +47,9 @@ func (w *Watcher) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	tr.Baseline(containers)
-	w.Log.Info("watching", "server", w.Server, "containers", len(containers))
+	services := w.services(ctx)
+	tr.Baseline(append(containers, services...))
+	w.Log.Info("watching", "server", w.Server, "containers", len(containers), "swarm_services", len(services))
 
 	events := make(chan tracker.Event, eventQueue)
 	go w.stream(ctx, since, events)
