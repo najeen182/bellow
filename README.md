@@ -20,7 +20,66 @@ healthy and when it's degraded. I wanted the same for plain Docker, without
 caring which tool did the deploy.
 
 bellow watches the Docker event stream. It doesn't deploy anything and only
-reads from Docker, through a socket proxy.
+reads from Docker, through a socket proxy. It reports deploys, not crashes:
+it isn't a monitoring tool. See [Limitations](#limitations) for what it
+doesn't cover.
+
+## Quick start
+
+About five minutes, if you can add an app to a Slack workspace.
+
+1. Create a Slack app with the `chat:write` bot scope, install it and copy
+   the `xoxb-...` token ([steps](#slack)). Invite it to a channel, say
+   `#deploys`.
+
+2. Save this as `bellow/docker-compose.yml` and start it with
+   `SLACK_BOT_TOKEN=xoxb-... docker compose up -d`:
+
+   ```yaml
+   services:
+     socket-proxy:
+       image: lscr.io/linuxserver/socket-proxy:3.4.9-r0-ls109
+       environment:
+         CONTAINERS: 1
+         EVENTS: 1
+       volumes:
+         - /var/run/docker.sock:/var/run/docker.sock:ro
+
+     bellow:
+       image: ghcr.io/najeen182/bellow:0.3.0
+       environment:
+         SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN}
+         BELLOW_CONFIG: |
+           server: my-host
+           docker_host: tcp://socket-proxy:2375
+           slack:
+             token_env: SLACK_BOT_TOKEN
+   ```
+
+3. Check that bellow can post:
+
+   ```sh
+   docker compose exec bellow bellow test -slack deploys
+   ```
+
+4. Deploy something that opts in, from another folder:
+
+   ```yaml
+   # demo/docker-compose.yml
+   services:
+     web:
+       image: nginx:1.27-alpine
+       labels:
+         bellow.enabled: "true"
+         bellow.slack: deploys
+   ```
+
+   `docker compose up -d` there, and about 30 seconds later `#deploys` says
+   `Deployed demo`. Change the tag to `1.28-alpine` and run it again to see
+   a version move.
+
+[Running it](#running-it) has the full setup, with a locked-down proxy and
+email.
 
 ## How it looks
 
@@ -252,6 +311,18 @@ Slack shows times in each reader's own time zone. For emails, set `TZ`
 (e.g. `Europe/Berlin`); the default is UTC.
 
 ## How it works
+
+```mermaid
+flowchart LR
+  subgraph bellow
+    stream[event stream] --> tracker[rollout tracker]
+    tracker -->|progressing, healthy, degraded| dispatch[dispatcher<br/>labels, allow lists, rate limit]
+  end
+  docker[Docker Engine] -->|events, inspect| proxy[socket proxy<br/>read-only]
+  proxy --> stream
+  dispatch --> slack[Slack]
+  dispatch --> smtp[SMTP server]
+```
 
 On start, bellow lists every compose container so it knows what's already
 running. Then it follows Docker's events. When Compose creates a container
