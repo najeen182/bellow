@@ -11,6 +11,13 @@ the way Argo CD notifications do for Kubernetes.
 Male koalas bellow to let everyone know where they are. bellow does the same
 for your deploys.
 
+<p align="center">
+  <img src="assets/demo.gif" alt="bellow logging two deploys of a demo stack, each going from Deploying to Deployed" width="800">
+</p>
+
+<sub>A dry run, with `settle: 5s` so it's quick: bellow logs what it would
+post. With Slack set up, the same updates go to `#deploys`.</sub>
+
 ## Why
 
 I deploy with Portainer and [gumleaf](https://github.com/najeen182/gumleaf)
