@@ -105,6 +105,28 @@ counts too, and its services show as `redeployed`. A container restarting or
 crashing on its own isn't a rollout and sends nothing, and neither are
 one-off `docker compose run` containers.
 
+### Docker Swarm
+
+Swarm stacks work too. A stack is the project, and the labels can go under
+the service's `labels` or `deploy.labels`:
+
+```yaml
+services:
+  api:
+    image: registry.example.com/shop/api:1.4.2
+    labels:
+      bellow.enabled: "true"
+      bellow.slack: shop-deploys
+```
+
+Here bellow follows Swarm's rolling update instead of the containers: a
+service is ready when Swarm completes its update, and degraded when the
+update pauses or rolls back, with the exit code of the task that failed.
+How long Swarm watches each new task before moving on is the service's
+`update_config.monitor` (5s by default), so raise that for services that
+take a while to fail. A `stack deploy` that changes nothing sends nothing;
+`docker service update --force` shows as a redeploy.
+
 ## Labels
 
 | Label | Meaning |
@@ -131,6 +153,8 @@ services:
     environment:
       CONTAINERS: 1
       EVENTS: 1
+      SERVICES: 1    # Swarm only
+      TASKS: 1       # Swarm only
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     read_only: true
@@ -235,8 +259,11 @@ A channel that's down doesn't hold up the others.
 
 ## Limitations
 
-- Only containers started by Docker Compose are watched, which includes
-  Portainer stacks. Plain `docker run` containers are ignored.
+- Only containers started by Docker Compose and Swarm services are watched,
+  which includes Portainer stacks. Plain `docker run` containers are
+  ignored.
+- On Swarm, only updates of existing services are reported, not services
+  created by a stack's first deploy. Run bellow on a manager node.
 - Scaling a service up with `--scale` shows as a redeploy of that service.
 - Crashes outside a rollout aren't reported. bellow follows deploys; it isn't
   a monitoring tool.
