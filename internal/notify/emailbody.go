@@ -27,7 +27,7 @@ func Body(m Message) string {
 	}
 	line("")
 	if v.logs != "" {
-		line("Logs:     docker logs " + v.logs)
+		line("Logs:     " + v.logs)
 	}
 	line("Started:  " + v.started.Format(timeLayout))
 	if !v.finished.IsZero() {

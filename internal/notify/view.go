@@ -20,7 +20,7 @@ type view struct {
 	started  time.Time
 	// finished is zero while the rollout is still going.
 	finished time.Time
-	// logs names the container to look at when something went wrong.
+	// logs is the command that shows what went wrong.
 	logs string
 }
 
@@ -51,14 +51,18 @@ func newView(m Message) view {
 	return v
 }
 
-// logsFor picks the container to point people at: the first that failed,
-// or for a timeout the first that is not ready.
+// logsFor points people at the first service that failed, or for a
+// timeout the first that is not ready.
 func logsFor(r domain.Rollout) string {
 	for _, want := range []domain.Phase{domain.PhaseFailed, domain.PhaseStarting} {
 		for _, c := range r.Changes {
-			if c.Phase == want && c.Container != "" {
-				return clip(c.Container)
+			if c.Phase != want || c.Container == "" {
+				continue
 			}
+			if c.Swarm {
+				return "docker service logs " + clip(c.Container)
+			}
+			return "docker logs " + clip(c.Container)
 		}
 	}
 	return ""

@@ -30,8 +30,11 @@ func TestRow(t *testing.T) {
 		{"new service", domain.Change{To: "web:1", Phase: domain.PhaseStarting}, "new, web:1", "starting"},
 		{"config only", domain.Change{From: "web:1", To: "web:1", Phase: domain.PhaseStarting, HasHealthcheck: true}, "1, config changed", "health check"},
 		{"redeploy", domain.Change{From: "web:1", To: "web:1", Redeploy: true, Phase: domain.PhaseReady}, "1, redeployed", "ready"},
+		{"swarm updating", domain.Change{From: "web:1", To: "web:2", Swarm: true, Phase: domain.PhaseStarting}, "1 → 2", "updating"},
+		{"swarm rolled back", domain.Change{From: "web:1", To: "web:2", Swarm: true, Phase: domain.PhaseFailed, Detail: "rolled back, exited with code 3"}, "1 → 2", "rolled back"},
+		{"swarm other failure", domain.Change{From: "web:1", To: "web:2", Swarm: true, Phase: domain.PhaseFailed, Detail: "update paused"}, "1 → 2", "failed"},
 		{"exit code", domain.Change{From: "web:1", To: "web:2", Phase: domain.PhaseFailed, Detail: "exited with code 137"}, "1 → 2", "exit 137"},
-		{"unhealthy", domain.Change{From: "web:1", To: "web:2", Phase: domain.PhaseFailed, Detail: "health check failed"}, "1 → 2", "unhealthy"},
+		{"unhealthy", domain.Change{From: "web:1", To: "web:2", Phase: domain.PhaseFailed, Detail: "health check failing"}, "1 → 2", "unhealthy"},
 	}
 	for _, tt := range tests {
 		r := newRow(tt.change)
@@ -41,15 +44,23 @@ func TestRow(t *testing.T) {
 	}
 }
 
+func TestSwarmLogsHint(t *testing.T) {
+	m := sample(domain.StatusDegraded)
+	m.Rollout.Changes[1].Swarm, m.Rollout.Changes[1].Container = true, "shop_api"
+	if v := newView(m); v.logs != "docker service logs shop_api" {
+		t.Errorf("got %q", v.logs)
+	}
+}
+
 func TestViewLogsAndTimeout(t *testing.T) {
 	v := newView(sample(domain.StatusDegraded))
-	if v.logs != "shop-api-1" || v.timedOut || v.reason == "" {
+	if v.logs != "docker logs shop-api-1" || v.timedOut || v.reason == "" {
 		t.Errorf("unexpected view %+v", v)
 	}
 	m := sample(domain.StatusDegraded)
 	m.Rollout.Changes[1].Phase = domain.PhaseStarting
 	m.Rollout.Changes[1].Container = "shop-api-2"
-	if v := newView(m); !v.timedOut || v.logs != "shop-api-2" {
+	if v := newView(m); !v.timedOut || v.logs != "docker logs shop-api-2" {
 		t.Errorf("timeout not detected: %+v", v)
 	}
 	if v := newView(sample(domain.StatusHealthy)); v.logs != "" || v.finished.IsZero() {

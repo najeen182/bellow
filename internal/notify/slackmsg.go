@@ -52,7 +52,7 @@ func slackPayload(m Message) map[string]any {
 
 func slackFooter(v view) string {
 	if v.logs != "" {
-		return "Logs: " + slackCode("docker logs "+v.logs)
+		return "Logs: " + slackCode(v.logs)
 	}
 	footer := "Started " + slackTime(v.started)
 	if !v.finished.IsZero() {

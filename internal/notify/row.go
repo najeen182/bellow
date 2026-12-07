@@ -6,7 +6,11 @@ import (
 	"github.com/najeen182/bellow/internal/domain"
 )
 
-const exitPrefix = "exited with code "
+const (
+	exitPrefix      = "exited with code "
+	rolledBack      = "rolled back"
+	detailUnhealthy = "health check failing"
+)
 
 // row is one service: what it moved from and to, and how it is doing.
 // from is empty for a new service and equal to to when only the
@@ -46,15 +50,30 @@ func state(c domain.Change) string {
 		}
 		return "ready"
 	case domain.PhaseFailed:
-		if code, ok := strings.CutPrefix(c.Detail, exitPrefix); ok {
-			return "exit " + code
-		}
-		return "unhealthy"
+		return failedState(c.Detail)
 	default:
+		if c.Swarm {
+			return "updating"
+		}
 		if c.HasHealthcheck {
 			return "health check"
 		}
 		return "starting"
+	}
+}
+
+// failedState shortens why a service failed: "exit 1", "unhealthy",
+// "rolled back", or "failed" for anything else Swarm reports.
+func failedState(detail string) string {
+	switch {
+	case strings.HasPrefix(detail, rolledBack):
+		return rolledBack
+	case strings.HasPrefix(detail, exitPrefix):
+		return "exit " + strings.TrimPrefix(detail, exitPrefix)
+	case detail == detailUnhealthy:
+		return "unhealthy"
+	default:
+		return "failed"
 	}
 }
 
