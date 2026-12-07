@@ -37,6 +37,18 @@ func TestSlackPayload(t *testing.T) {
 	}
 }
 
+func TestSlackTimesUseReaderTimeZone(t *testing.T) {
+	got := slackJSON(t, sample(domain.StatusHealthy))
+	for _, want := range []string{
+		`Started \u003c!date^1796558400^{time_secs}|12:00:00 UTC\u003e`,
+		`finished \u003c!date^1796558442^{time_secs}|12:00:42 UTC\u003e`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("payload misses %q:\n%s", want, got)
+		}
+	}
+}
+
 func TestSlackRowsAreCapped(t *testing.T) {
 	rows := make([]row, 23)
 	blocks := slackRows(rows)

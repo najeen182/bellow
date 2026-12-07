@@ -12,7 +12,7 @@ const (
 
 // Body is the plain-text mail body for m, laid out like the Slack message.
 func Body(m Message) string {
-	v, r := newView(m), m.Rollout
+	v := newView(m)
 	var b strings.Builder
 	line := func(s string) { b.WriteString(s + crlf) }
 	line(v.title)
@@ -29,9 +29,9 @@ func Body(m Message) string {
 	if v.logs != "" {
 		line("Logs:     docker logs " + v.logs)
 	}
-	line("Started:  " + r.Started.Format(timeLayout))
-	if v.finished != "" {
-		line("Finished: " + r.Finished.Format(timeLayout))
+	line("Started:  " + v.started.Format(timeLayout))
+	if !v.finished.IsZero() {
+		line("Finished: " + v.finished.Format(timeLayout))
 	}
 	return b.String()
 }

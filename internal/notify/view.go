@@ -3,11 +3,10 @@ package notify
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/najeen182/bellow/internal/domain"
 )
-
-const clockLayout = "15:04:05"
 
 // view is what an update says, before Slack or email formatting: a title,
 // a context line, the reason when degraded, a row per service and a footer.
@@ -18,15 +17,16 @@ type view struct {
 	context  []string
 	reason   string
 	rows     []row
-	started  string
-	finished string
+	started  time.Time
+	// finished is zero while the rollout is still going.
+	finished time.Time
 	// logs names the container to look at when something went wrong.
 	logs string
 }
 
 func newView(m Message) view {
 	r := m.Rollout
-	v := view{status: r.Status, timedOut: r.TimedOut(), started: r.Started.Format(clockLayout)}
+	v := view{status: r.Status, timedOut: r.TimedOut(), started: r.Started}
 	project, took := clip(r.Project), domain.FormatDuration(r.Duration(m.At))
 	v.context = []string{clip(m.Server)}
 	switch r.Status {
@@ -43,7 +43,7 @@ func newView(m Message) view {
 		v.context = append(v.context, "running "+took, fmt.Sprintf("%d of %d ready", r.Ready(), len(r.Changes)))
 	}
 	if r.Status != domain.StatusProgressing {
-		v.finished = r.Finished.Format(clockLayout)
+		v.finished = r.Finished
 	}
 	for _, c := range r.Changes {
 		v.rows = append(v.rows, newRow(c))

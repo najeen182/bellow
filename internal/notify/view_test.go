@@ -51,7 +51,7 @@ func TestViewLogsAndTimeout(t *testing.T) {
 	if v := newView(m); !v.timedOut || v.logs != "shop-api-2" {
 		t.Errorf("timeout not detected: %+v", v)
 	}
-	if v := newView(sample(domain.StatusHealthy)); v.logs != "" || v.finished != "00:00:00" {
+	if v := newView(sample(domain.StatusHealthy)); v.logs != "" || v.finished.IsZero() {
 		t.Errorf("healthy view %+v", v)
 	}
 }

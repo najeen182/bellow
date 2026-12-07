@@ -1,7 +1,9 @@
 package notify
 
 import (
+	"fmt"
 	"strings"
+	"time"
 
 	"github.com/najeen182/bellow/internal/domain"
 )
@@ -19,7 +21,10 @@ var slackIcons = map[domain.Status]string{
 	domain.StatusDegraded:    ":x:",
 }
 
-const timeoutIcon = ":alarm_clock:"
+const (
+	timeoutIcon    = ":alarm_clock:"
+	fallbackLayout = "15:04:05 UTC"
+)
 
 func slackPayload(m Message) map[string]any {
 	v := newView(m)
@@ -49,11 +54,17 @@ func slackFooter(v view) string {
 	if v.logs != "" {
 		return "Logs: " + slackCode("docker logs "+v.logs)
 	}
-	footer := "Started " + v.started
-	if v.finished != "" {
-		footer += separator + "finished " + v.finished
+	footer := "Started " + slackTime(v.started)
+	if !v.finished.IsZero() {
+		footer += separator + "finished " + slackTime(v.finished)
 	}
 	return footer
+}
+
+// slackTime lets Slack show t in each reader's own time zone. The fallback,
+// in UTC, is for clients that cannot.
+func slackTime(t time.Time) string {
+	return fmt.Sprintf("<!date^%d^{time_secs}|%s>", t.Unix(), t.UTC().Format(fallbackLayout))
 }
 
 func slackSection(text string) map[string]any {
