@@ -46,7 +46,7 @@ About five minutes, if you can add an app to a Slack workspace.
          - /var/run/docker.sock:/var/run/docker.sock:ro
 
      bellow:
-       image: ghcr.io/najeen182/bellow:0.3.0
+       image: ghcr.io/najeen182/bellow:0.4.0
        environment:
          SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN}
          BELLOW_CONFIG: |
@@ -223,7 +223,7 @@ services:
       - docker-api
 
   bellow:
-    image: ghcr.io/najeen182/bellow:0.3.0
+    image: ghcr.io/najeen182/bellow:0.4.0
     restart: unless-stopped
     environment:
       SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN}
