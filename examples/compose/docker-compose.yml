@@ -16,7 +16,7 @@ services:
       - docker-api
 
   bellow:
-    image: ghcr.io/najeen182/bellow:0.5.0
+    image: ghcr.io/najeen182/bellow:0.6.0
     restart: unless-stopped
     environment:
       TZ: Europe/Berlin # times in emails
