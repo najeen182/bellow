@@ -14,14 +14,16 @@ const (
 	listSep  = ","
 )
 
-// Channels bellow can notify, used as label names: bellow.slack, bellow.email.
+// Channels bellow can notify, used as label names: bellow.slack,
+// bellow.email, bellow.webhook.
 const (
-	ChannelSlack = "slack"
-	ChannelEmail = "email"
+	ChannelSlack   = "slack"
+	ChannelEmail   = "email"
+	ChannelWebhook = "webhook"
 )
 
 // Channels lists every channel.
-var Channels = []string{ChannelSlack, ChannelEmail}
+var Channels = []string{ChannelSlack, ChannelEmail, ChannelWebhook}
 
 // SplitList reads a comma-separated label value, trimmed and without
 // duplicates or blanks.

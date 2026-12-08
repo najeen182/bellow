@@ -5,8 +5,8 @@
   </picture>
 </p>
 
-Tells you how your Docker Compose deployments went, on Slack or by email,
-the way Argo CD notifications do for Kubernetes.
+Tells you how your Docker Compose deployments went, on Slack, by email or
+to a webhook, the way Argo CD notifications do for Kubernetes.
 
 Male koalas bellow to let everyone know where they are. bellow does the same
 for your deploys.
@@ -202,6 +202,8 @@ take a while to fail. A `stack deploy` that changes nothing sends nothing;
 | `bellow.slack.on` | Statuses to send to those channels: `progressing`, `healthy`, `degraded`. Default all. |
 | `bellow.email` | Email addresses, comma-separated. Each gets their own mail. |
 | `bellow.email.on` | Same as `bellow.slack.on`, for those addresses. |
+| `bellow.webhook` | [Webhooks](#webhooks) by their name in the config, comma-separated: `ops`. Never a URL. |
+| `bellow.webhook.on` | Same as `bellow.slack.on`, for those webhooks. |
 
 Labels on any service count for the whole project, so one service can carry
 them for the stack. Each service's `.on` applies to the targets on that same
@@ -257,9 +259,9 @@ networks:
     internal: true
 ```
 
-The config only says how to reach Slack and the mail server. Which stacks
-are notified, and where, lives in their labels. Leave out `slack` or `email`
-if you only use one.
+The config only says how to reach Slack, the mail server and any webhooks.
+Which stacks are notified, and where, lives in their labels. Leave out what
+you don't use.
 
 Check the setup without waiting for a deploy:
 
@@ -267,7 +269,8 @@ Check the setup without waiting for a deploy:
 docker compose exec bellow bellow test -slack shop-deploys -email you@example.com
 ```
 
-That sends a sample message to each target and says what failed. Add
+That sends a sample message to each target and says what failed. `-webhook
+ops` does the same for a webhook. Add
 `-dry-run` to `run` to log messages instead of sending them.
 
 The config can also be a file: mount it at `/etc/bellow/bellow.yml`, or pass
@@ -286,6 +289,78 @@ replace the "deploying" message.
    (`xoxb-...`).
 4. Invite the bot to each channel a label names: `/invite @your-app`.
 
+### Webhooks
+
+For anything that isn't Slack or email, bellow can POST each update as JSON.
+Name the webhook in the config and keep its URL in an environment variable
+or a file, since URLs often carry a token:
+
+```yaml
+webhooks:
+  ops:
+    url_env: OPS_WEBHOOK_URL
+    secret_env: OPS_WEBHOOK_SECRET
+```
+
+Labels then send to it by name, `bellow.webhook: ops`. A label can only
+pick from the webhooks in the config, so whoever deploys a stack can't point
+bellow at a URL of their own.
+
+The URL must be `https`, and redirects are refused. Anything other than a
+2xx answer counts as a failure and is tried again, three times in all. A
+deploy of `shop` that fails posts:
+
+```json
+{
+  "version": 1,
+  "id": "shop@2026-12-06T14:02:11Z",
+  "server": "prod-1",
+  "project": "shop",
+  "status": "degraded",
+  "summary": "Degraded: shop · prod-1 · after 21s · api exited with code 1",
+  "reason": "api exited with code 1",
+  "timed_out": false,
+  "started": "2026-12-06T14:02:11Z",
+  "finished": "2026-12-06T14:02:32Z",
+  "logs": "docker logs shop-api-1",
+  "services": [
+    {
+      "name": "web",
+      "from": "registry.example.com/shop/web:1.4.1",
+      "to": "registry.example.com/shop/web:1.4.2",
+      "phase": "ready",
+      "state": "healthy",
+      "redeploy": false
+    },
+    {
+      "name": "api",
+      "from": "registry.example.com/shop/api:1.4.1",
+      "to": "registry.example.com/shop/api:1.4.2",
+      "phase": "failed",
+      "state": "exit 1",
+      "redeploy": false
+    }
+  ]
+}
+```
+
+Each update is a new request: a `progressing` one and then the result.
+`id` is the same for both, so a receiver can match them up. `finished` is
+left out while the rollout is still going, and `from` for a new service.
+`version` goes up if the format changes in a way that breaks receivers.
+
+Every request has an `X-Bellow-Timestamp` header with the Unix time it was
+sent. With a secret set, `X-Bellow-Signature` is `sha256=` and the hex
+HMAC-SHA256 of the timestamp, a `.`, and the raw body, keyed with the
+secret. To check it, compute the same and compare in constant time, and
+turn away timestamps more than a few minutes old so a captured request
+can't be replayed later. In Python:
+
+```python
+expected = "sha256=" + hmac.new(secret, f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
+ok = hmac.compare_digest(expected, signature) and abs(time.time() - int(timestamp)) < 300
+```
+
 ## Config
 
 | Key | Default | Meaning |
@@ -296,7 +371,7 @@ replace the "deploying" message.
 | `progress_deadline` | `10m` | How long a rollout may take before it's reported as degraded. |
 | `announce_after` | `10s` | When to send the `progressing` message. `0s` sends it straight away. |
 | `log_level` | `info` | `debug`, `info`, `warn` or `error`. |
-| `rate_limit.per_target` | `10` | Rollouts each Slack channel or email address hears about per `window`. A rollout's `progressing` message and its result count once. Over the limit, messages are skipped with a warning. |
+| `rate_limit.per_target` | `10` | Rollouts each Slack channel, email address or webhook hears about per `window`. A rollout's `progressing` message and its result count once. Over the limit, messages are skipped with a warning. |
 | `rate_limit.window` | `1h` | |
 | `slack.token_env` | | Environment variable holding the bot token. |
 | `slack.token_file` | | File holding it, e.g. a Docker secret. |
@@ -308,11 +383,13 @@ replace the "deploying" message.
 | `email.password_env`, `email.password_file` | | Required with `username`. |
 | `email.from` | required | A plain address, no display name. |
 | `email.allowed_domains` | any | Domains labels may send mail to, e.g. `[example.com]`. Exact match, so subdomains need their own entry. Others are skipped with a warning. |
-| `projects.<name>.slack`, `projects.<name>.email` | | Pins a compose project or Swarm stack to exact channels and addresses. See [shared hosts](#shared-hosts). |
+| `webhooks.<name>.url_env`, `webhooks.<name>.url_file` | | Where the webhook's `https` URL is. The name is what `bellow.webhook` labels use: lowercase letters, digits, `-` and `_`. |
+| `webhooks.<name>.secret_env`, `webhooks.<name>.secret_file` | | Key to [sign](#webhooks) requests with. Leave out to send them unsigned. |
+| `projects.<name>.slack`, `projects.<name>.email`, `projects.<name>.webhook` | | Pins a compose project or Swarm stack to exact channels, addresses and webhooks. See [shared hosts](#shared-hosts). |
 
-You need `slack`, `email` or both. Tokens and passwords only come from
-environment variables or files, never from the config itself, and they never
-show up in logs. Unknown keys are an error, so a typo doesn't fall back to a
+You need at least one of `slack`, `email` or `webhooks`. Tokens, passwords
+and webhook URLs only come from environment variables or files, never from
+the config itself, and they never show up in logs or errors. Unknown keys are an error, so a typo doesn't fall back to a
 default.
 
 ### Shared hosts
@@ -328,6 +405,7 @@ projects:
   shop:
     slack: [shop-deploys]
     email: [team@example.com, oncall@example.com]
+    webhook: [ops]
 ```
 
 A listed project sends only to those targets, and only on the channels it
@@ -349,6 +427,7 @@ flowchart LR
   proxy --> stream
   dispatch --> slack[Slack]
   dispatch --> smtp[SMTP server]
+  dispatch --> hook[webhooks]
 ```
 
 On start, bellow lists every compose container so it knows what's already
@@ -377,7 +456,8 @@ A channel that's down doesn't hold up the others.
   a monitoring tool.
 - A rollout that finishes while bellow is down is missed.
 - The result replaces the `progressing` Slack message only if bellow posted
-  it since it last started. Email always sends a new mail.
+  it since it last started. Email always sends a new mail, and a webhook
+  gets a new request.
 - Anyone who can deploy a stack can point its labels at any channel the bot
   is in, or any address, unless `slack.allowed_channels` and
   `email.allowed_domains` say otherwise. Set them on shared hosts.
@@ -385,7 +465,7 @@ A channel that's down doesn't hold up the others.
 
 ## Planned
 
-- Microsoft Teams, Google Chat and a generic webhook
+- Microsoft Teams and Google Chat
 - The Git commit behind a deploy, for stacks Portainer deploys from Git
 
 ## License

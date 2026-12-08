@@ -39,6 +39,7 @@ func TestSubscriptionsRejectBadLabels(t *testing.T) {
 		"bellow.slack":    "<!channel>",
 		"bellow.email":    "Boss <boss@example.com>",
 		"bellow.slack.on": "sync-failed",
+		"bellow.webhook":  "https://attacker.example.com/hook",
 	}
 	for key, value := range tests {
 		labels := map[string]string{LabelEnabled: "true", "bellow.slack": "ops", key: value}

@@ -15,6 +15,9 @@ func (c Config) Allowlists() domain.Allowlists {
 	if c.Email != nil {
 		allow[domain.ChannelEmail] = c.Email.AllowedDomains
 	}
+	if len(c.Webhooks) > 0 {
+		allow[domain.ChannelWebhook] = c.webhookNames()
+	}
 	return allow
 }
 

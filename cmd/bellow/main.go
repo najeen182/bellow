@@ -1,5 +1,5 @@
 // Command bellow watches Docker for compose deployments and tells you how
-// they went, on Slack or by email.
+// they went, on Slack, by email or to a webhook.
 package main
 
 import (
@@ -35,6 +35,7 @@ flags for run:
 flags for test:
   -slack channel  Slack channel(s) to send to, comma-separated
   -email address  address(es) to send to, comma-separated
+  -webhook name   webhook(s) from the config to send to, comma-separated
 `
 
 func main() {
@@ -69,6 +70,7 @@ func command(name string, args []string) error {
 	dryRun := flags.Bool("dry-run", false, "log updates instead of sending them")
 	slack := flags.String(domain.ChannelSlack, "", "slack channels for test")
 	email := flags.String(domain.ChannelEmail, "", "email addresses for test")
+	webhook := flags.String(domain.ChannelWebhook, "", "webhook names for test")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -84,7 +86,7 @@ func command(name string, args []string) error {
 	defer stop()
 
 	if name == "test" {
-		targets := map[string]string{domain.ChannelSlack: *slack, domain.ChannelEmail: *email}
+		targets := map[string]string{domain.ChannelSlack: *slack, domain.ChannelEmail: *email, domain.ChannelWebhook: *webhook}
 		return sendTest(ctx, cfg, notifiers, targets)
 	}
 	return watch(ctx, cfg, notifiers, *dryRun)
