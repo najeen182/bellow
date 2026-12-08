@@ -9,8 +9,19 @@ import (
 
 // Project pins one compose project or Swarm stack to exact targets.
 type Project struct {
-	Slack []string `yaml:"slack"`
-	Email []string `yaml:"email"`
+	Slack   []string `yaml:"slack"`
+	Email   []string `yaml:"email"`
+	Webhook []string `yaml:"webhook"`
+}
+
+// targets maps each channel to the project's pinned targets on it.
+func (p Project) targets() domain.Allowlists {
+	return domain.Allowlists{domain.ChannelSlack: p.Slack, domain.ChannelEmail: p.Email, domain.ChannelWebhook: p.Webhook}
+}
+
+// empty reports whether the project pins no channel at all.
+func (p Project) empty() bool {
+	return p.Slack == nil && p.Email == nil && p.Webhook == nil
 }
 
 // Policy returns the allow lists and the pinned projects.
@@ -21,7 +32,7 @@ func (c Config) Policy() domain.Policy {
 	}
 	p.Projects = map[string]domain.Allowlists{}
 	for name, project := range c.Projects {
-		p.Projects[name] = domain.Allowlists{domain.ChannelSlack: project.Slack, domain.ChannelEmail: project.Email}
+		p.Projects[name] = project.targets()
 	}
 	return p
 }
@@ -35,11 +46,13 @@ func (c Config) validateProjects() error {
 		if name == "" {
 			return errors.New("projects: a project needs a name")
 		}
-		if project.Slack == nil && project.Email == nil {
-			return fmt.Errorf("projects.%s: list slack or email targets", name)
+		if project.empty() {
+			return fmt.Errorf("projects.%s: list slack, email or webhook targets", name)
 		}
-		targets := map[string][]string{domain.ChannelSlack: project.Slack, domain.ChannelEmail: project.Email}
-		for channel, list := range targets {
+		if err := c.checkWebhooksExist(name, project.Webhook); err != nil {
+			return err
+		}
+		for channel, list := range project.targets() {
 			if err := checkPinned(fmt.Sprintf("projects.%s.%s", name, channel), channel, list, global); err != nil {
 				return err
 			}
@@ -55,6 +68,17 @@ func checkPinned(field, channel string, targets []string, global domain.Allowlis
 		}
 		if !global.Allows(channel, target) {
 			return fmt.Errorf("%s: %q is outside the global allow list", field, target)
+		}
+	}
+	return nil
+}
+
+// checkWebhooksExist catches a pinned webhook missing from webhooks, which
+// the allow lists can't: without any webhooks there is no list to check.
+func (c Config) checkWebhooksExist(project string, names []string) error {
+	for _, name := range names {
+		if _, ok := c.Webhooks[name]; !ok {
+			return fmt.Errorf("projects.%s.webhook: %q is not in webhooks", project, name)
 		}
 	}
 	return nil

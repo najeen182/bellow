@@ -27,7 +27,7 @@ func TestProjectsPolicy(t *testing.T) {
 
 func TestProjectsErrors(t *testing.T) {
 	tests := map[string]struct{ from, to, want string }{
-		"no targets":     {"    slack: [shop-deploys]\n    email: [team@example.com]\n", "    {}\n", "list slack or email"},
+		"no targets":     {"    slack: [shop-deploys]\n    email: [team@example.com]\n", "    {}\n", "list slack, email or webhook"},
 		"bad address":    {"email: [team@example.com]", "email: [\"Team <team@example.com>\"]", "projects.shop.email"},
 		"bad channel":    {"slack: [shop-deploys]", "slack: [\"Shop Deploys\"]", "projects.shop.slack"},
 		"outside global": {"from: bellow@example.com", "from: bellow@example.com\n  allowed_domains: [example.org]", "outside the global allow list"},

@@ -17,8 +17,9 @@ const (
 	smtpsPort            = 465
 )
 
-// Config is the whole bellow.yml. It says how to reach Slack and the mail
-// server; which stacks are notified, and where, is up to their labels.
+// Config is the whole bellow.yml. It says how to reach Slack, the mail
+// server and webhooks; which stacks are notified, and where, is up to their
+// labels.
 type Config struct {
 	// Server names this Docker host in messages, e.g. "prod-1".
 	Server        string        `yaml:"server"`
@@ -30,6 +31,8 @@ type Config struct {
 	RateLimit     RateLimit     `yaml:"rate_limit"`
 	Slack         *Slack        `yaml:"slack"`
 	Email         *Email        `yaml:"email"`
+	// Webhooks are named endpoints, so labels never carry a URL.
+	Webhooks map[string]Webhook `yaml:"webhooks"`
 	// Projects pins projects to exact targets; see Project.
 	Projects map[string]Project `yaml:"projects"`
 }

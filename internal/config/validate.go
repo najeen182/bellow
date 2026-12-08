@@ -12,8 +12,11 @@ func (c *Config) validate() error {
 	if err := c.RateLimit.validate(); err != nil {
 		return err
 	}
-	if c.Slack == nil && c.Email == nil {
-		return errors.New("set up slack, email or both")
+	if c.Slack == nil && c.Email == nil && c.Webhooks == nil {
+		return errors.New("set up slack, email or webhooks")
+	}
+	if err := validateWebhooks(c.Webhooks); err != nil {
+		return err
 	}
 	if c.Slack != nil {
 		if err := oneSecret("slack.token", c.Slack.TokenEnv, c.Slack.TokenFile, true); err != nil {
