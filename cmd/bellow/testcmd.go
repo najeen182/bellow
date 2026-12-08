@@ -30,7 +30,7 @@ func sendTest(ctx context.Context, cfg config.Config, notifiers map[string]notif
 	allow := cfg.Allowlists()
 	subs, errs := domain.Subscriptions(labels)
 	if len(subs) == 0 && len(errs) == 0 {
-		return errors.New("nothing to test: pass -slack channel and/or -email address")
+		return errors.New("nothing to test: pass -slack channel, -email address or -webhook name")
 	}
 	for _, sub := range subs {
 		n, ok := notifiers[sub.Channel]

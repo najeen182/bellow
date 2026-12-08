@@ -33,5 +33,12 @@ func buildNotifiers(cfg config.Config) (map[string]notify.Notifier, error) {
 			Username: e.Username, Password: password, From: e.From,
 		}
 	}
+	if len(cfg.Webhooks) > 0 {
+		endpoints, err := cfg.WebhookEndpoints()
+		if err != nil {
+			return nil, err
+		}
+		notifiers[domain.ChannelWebhook] = notify.NewWebhook(endpoints, &http.Client{Timeout: httpTimeout}, time.Now)
+	}
 	return notifiers, nil
 }
