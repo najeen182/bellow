@@ -29,11 +29,11 @@ func newView(m Message) view {
 	v := view{status: r.Status, timedOut: r.TimedOut(), started: r.Started}
 	project, took := clip(r.Project), domain.FormatDuration(r.Duration(m.At))
 	v.context = []string{clip(m.Server)}
-	switch {
-	case r.Status == domain.StatusHealthy:
+	switch r.Status {
+	case domain.StatusHealthy:
 		v.title = healthyTitle(r) + project
 		v.context = append(v.context, "took "+took, plural(len(r.Changes), "service"))
-	case r.Status == domain.StatusDegraded:
+	case domain.StatusDegraded:
 		v.title = "Degraded: " + project
 		v.context = append(v.context, "after "+took)
 		v.reason = clip(r.Reason)
