@@ -2,10 +2,15 @@ package app
 
 import (
 	"context"
+	"time"
 
 	"github.com/najeen182/bellow/internal/domain"
 	"github.com/najeen182/bellow/internal/tracker"
 )
+
+// pausedCheckEvery is how often services whose update paused are checked
+// for having come up after all.
+const pausedCheckEvery = 5 * time.Second
 
 // services lists the Swarm services already there. A failure, such as a
 // socket proxy that doesn't allow services, is logged once and Swarm is
@@ -28,4 +33,21 @@ func (w *Watcher) completeService(ctx context.Context, e tracker.Event) (tracker
 		return e, false
 	}
 	return full, found
+}
+
+// checkPaused asks Docker whether each service whose update paused now
+// runs its new version, and tells the tracker. A failed check counts as
+// down, so recovery is only reported on evidence.
+func (w *Watcher) checkPaused(ctx context.Context, tr *tracker.Tracker) {
+	for _, service := range tr.Paused() {
+		action := tracker.ActionTasksDown
+		running, err := w.Docker.TasksRunning(ctx, service)
+		if err != nil {
+			w.Log.Warn("checking paused service failed", "service", service.Name, "err", err)
+		}
+		if running {
+			action = tracker.ActionTasksRunning
+		}
+		tr.Handle(tracker.Event{Action: action, Container: service, Time: w.Now()})
+	}
 }

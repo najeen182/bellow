@@ -193,6 +193,15 @@ How long Swarm watches each new task before moving on is the service's
 take a while to fail. A `stack deploy` that changes nothing sends nothing;
 `docker service update --force` shows as a redeploy.
 
+When an update pauses (Swarm's default `failure_action`), the new version
+stays in place and Swarm keeps restarting its task, so the service often
+comes up a moment later. bellow keeps checking it, and once every task runs
+the new version for `settle` it sends `Recovered shop` as a `healthy`
+update. That also goes to targets that only asked for `degraded`, since
+they heard about the failure. It gives up after `progress_deadline`, or
+when the stack is deployed again. A rolled-back update stays degraded. The
+update itself stays paused in Swarm until the next deploy.
+
 ## Labels
 
 | Label | Meaning |

@@ -19,7 +19,7 @@ func (t *Tracker) updateStarted(e Event) {
 	change.To, change.ContainerID, change.Container = c.Image, c.ID, c.Name
 	change.Swarm, change.Redeploy = true, from == c.Image
 	change.HasHealthcheck, change.RunningSince = false, time.Time{}
-	change.Phase, change.Detail = domain.PhaseStarting, ""
+	change.Phase, change.Detail, change.Paused = domain.PhaseStarting, "", false
 }
 
 // change returns the project's open rollout entry for c's service, opening
@@ -27,6 +27,7 @@ func (t *Tracker) updateStarted(e Event) {
 func (t *Tracker) change(c domain.Container, from string, at time.Time) *domain.Change {
 	r, ok := t.active[c.Project]
 	if !ok {
+		delete(t.recovering, c.Project) // a new rollout supersedes it
 		r = &domain.Rollout{Project: c.Project, Started: at, Status: domain.StatusProgressing}
 		t.active[c.Project] = r
 	}

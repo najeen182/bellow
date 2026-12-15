@@ -24,6 +24,7 @@ type Docker interface {
 	Events(ctx context.Context, since time.Time, fn func(tracker.Event)) (time.Time, error)
 	Services(ctx context.Context) ([]domain.Container, error)
 	CompleteService(ctx context.Context, e tracker.Event) (tracker.Event, bool, error)
+	TasksRunning(ctx context.Context, service domain.Container) (bool, error)
 }
 
 // Watcher follows one Docker host and publishes rollout updates.
@@ -53,8 +54,9 @@ func (w *Watcher) Run(ctx context.Context) error {
 
 	events := make(chan tracker.Event, eventQueue)
 	go w.stream(ctx, since, events)
-	ticker := time.NewTicker(tickEvery)
+	ticker, pausedTicker := time.NewTicker(tickEvery), time.NewTicker(pausedCheckEvery)
 	defer ticker.Stop()
+	defer pausedTicker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -63,6 +65,8 @@ func (w *Watcher) Run(ctx context.Context) error {
 			tr.Handle(e)
 		case <-ticker.C:
 			tr.Tick(w.Now())
+		case <-pausedTicker.C:
+			w.checkPaused(ctx, tr)
 		}
 	}
 }

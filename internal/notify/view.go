@@ -31,7 +31,7 @@ func newView(m Message) view {
 	v.context = []string{clip(m.Server)}
 	switch r.Status {
 	case domain.StatusHealthy:
-		v.title = "Deployed " + project
+		v.title = healthyTitle(r) + project
 		v.context = append(v.context, "took "+took, plural(len(r.Changes), "service"))
 	case domain.StatusDegraded:
 		v.title = "Degraded: " + project
@@ -49,6 +49,15 @@ func newView(m Message) view {
 		v.rows = append(v.rows, newRow(c))
 	}
 	return v
+}
+
+// healthyTitle tells a rollout that came up after failing from one that
+// went smoothly.
+func healthyTitle(r domain.Rollout) string {
+	if r.Recovered {
+		return "Recovered "
+	}
+	return "Deployed "
 }
 
 // logsFor points people at the first service that failed, or for a

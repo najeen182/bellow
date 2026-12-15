@@ -50,7 +50,7 @@ func apply(change *domain.Change, e Event) {
 			change.Phase = domain.PhaseReady
 		}
 	case ActionUpdateFailed:
-		change.Phase, change.Detail = domain.PhaseFailed, e.Detail
+		change.Phase, change.Detail, change.Paused = domain.PhaseFailed, e.Detail, e.Paused
 	}
 }
 

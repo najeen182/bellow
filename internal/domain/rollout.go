@@ -22,6 +22,9 @@ type Change struct {
 	// Swarm marks a Swarm service; Swarm decides when its update is done.
 	Swarm bool
 	Phase Phase
+	// Paused marks a Swarm update that paused on a failure, which the
+	// service may still recover from.
+	Paused bool
 	// Detail says why a service failed, e.g. "exited with code 1".
 	Detail       string
 	RunningSince time.Time
@@ -37,6 +40,8 @@ type Rollout struct {
 	Changes  []Change
 	// Announced is set once the progressing notice has gone out.
 	Announced bool
+	// Recovered marks a degraded rollout whose services came up later.
+	Recovered bool
 	// LabelSets holds the bellow.* labels of each service in the project.
 	LabelSets []map[string]string
 }

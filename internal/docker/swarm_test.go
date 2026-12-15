@@ -71,7 +71,7 @@ func TestServiceEvents(t *testing.T) {
 		raw.Type, raw.Action, raw.Actor.ID = typeService, actionUpdate, "s1"
 		raw.Actor.Attributes = map[string]string{attrName: "shop_api", attrUpdateState: tt.state}
 		e, ok := toEvent(raw)
-		if ok != tt.ok || e.Action != tt.action {
+		if ok != tt.ok || e.Action != tt.action || e.Paused != (tt.state == statePaused) {
 			t.Errorf("%q: got %v %q", tt.state, ok, e.Action)
 		}
 	}

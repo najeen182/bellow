@@ -15,17 +15,19 @@ const webhookVersion = 1
 type webhookPayload struct {
 	Version int `json:"version"`
 	// ID is the same for every update of one rollout.
-	ID       string           `json:"id"`
-	Server   string           `json:"server"`
-	Project  string           `json:"project"`
-	Status   domain.Status    `json:"status"`
-	Summary  string           `json:"summary"`
-	Reason   string           `json:"reason,omitempty"`
-	TimedOut bool             `json:"timed_out"`
-	Started  time.Time        `json:"started"`
-	Finished time.Time        `json:"finished,omitzero"`
-	Logs     string           `json:"logs,omitempty"`
-	Services []webhookService `json:"services"`
+	ID       string        `json:"id"`
+	Server   string        `json:"server"`
+	Project  string        `json:"project"`
+	Status   domain.Status `json:"status"`
+	Summary  string        `json:"summary"`
+	Reason   string        `json:"reason,omitempty"`
+	TimedOut bool          `json:"timed_out"`
+	// Recovered marks a healthy update for a rollout that was degraded.
+	Recovered bool             `json:"recovered"`
+	Started   time.Time        `json:"started"`
+	Finished  time.Time        `json:"finished,omitzero"`
+	Logs      string           `json:"logs,omitempty"`
+	Services  []webhookService `json:"services"`
 }
 
 // webhookService is one changed service. From is empty for a new one.
@@ -43,7 +45,7 @@ func newWebhookPayload(m Message) webhookPayload {
 	p := webhookPayload{
 		Version: webhookVersion, ID: clip(m.Rollout.Key()), Server: clip(m.Server),
 		Project: clip(m.Rollout.Project), Status: v.status, Summary: Headline(m),
-		Reason: v.reason, TimedOut: v.timedOut, Started: v.started, Finished: v.finished,
+		Reason: v.reason, TimedOut: v.timedOut, Recovered: m.Rollout.Recovered, Started: v.started, Finished: v.finished,
 		Logs: v.logs, Services: make([]webhookService, 0, len(m.Rollout.Changes)),
 	}
 	for _, c := range m.Rollout.Changes {

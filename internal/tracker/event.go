@@ -28,6 +28,13 @@ const (
 	ActionUpdateFailed    Action = "swarm update failed"
 )
 
+// Actions for checks of a paused Swarm service: whether all of its tasks
+// run the new version.
+const (
+	ActionTasksRunning Action = "swarm tasks running"
+	ActionTasksDown    Action = "swarm tasks down"
+)
+
 // Event is one container event. Container is filled in fully for create
 // events; for the others only ID and Project are needed.
 type Event struct {
@@ -38,5 +45,7 @@ type Event struct {
 	Previous string
 	// Detail says why a Swarm update failed.
 	Detail string
+	// Paused is set when Swarm paused the update instead of rolling back.
+	Paused bool
 	Time   time.Time
 }
