@@ -41,6 +41,8 @@ func (f *fakeDocker) CompleteService(_ context.Context, e tracker.Event) (tracke
 	return e, true, nil
 }
 
+func (f *fakeDocker) TasksRunning(context.Context, domain.Container) (bool, error) { return true, nil }
+
 func (f *fakeDocker) Events(ctx context.Context, since time.Time, fn func(tracker.Event)) (time.Time, error) {
 	f.mu.Lock()
 	f.calls++

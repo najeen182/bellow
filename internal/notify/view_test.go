@@ -18,6 +18,17 @@ func TestHeadline(t *testing.T) {
 	}
 }
 
+func TestRecoveredHeadline(t *testing.T) {
+	m := sample(domain.StatusHealthy)
+	m.Rollout.Recovered = true
+	if got, want := Headline(m), "Recovered shop · prod-1 · took 42s · 2 services"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if p := newWebhookPayload(m); !p.Recovered {
+		t.Error("webhook payload misses recovered")
+	}
+}
+
 func TestRow(t *testing.T) {
 	tests := []struct {
 		name   string

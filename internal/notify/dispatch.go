@@ -63,7 +63,7 @@ func (d *Dispatcher) Publish(m Message) {
 	}
 	queued := map[string]bool{} // two services may name the same target
 	for _, sub := range subs {
-		if !sub.Wants(m.Rollout.Status) {
+		if !sub.WantsRollout(&m.Rollout) {
 			continue
 		}
 		if _, ok := d.notifiers[sub.Channel]; !ok {

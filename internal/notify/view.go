@@ -29,11 +29,11 @@ func newView(m Message) view {
 	v := view{status: r.Status, timedOut: r.TimedOut(), started: r.Started}
 	project, took := clip(r.Project), domain.FormatDuration(r.Duration(m.At))
 	v.context = []string{clip(m.Server)}
-	switch r.Status {
-	case domain.StatusHealthy:
-		v.title = "Deployed " + project
+	switch {
+	case r.Status == domain.StatusHealthy:
+		v.title = healthyTitle(r) + project
 		v.context = append(v.context, "took "+took, plural(len(r.Changes), "service"))
-	case domain.StatusDegraded:
+	case r.Status == domain.StatusDegraded:
 		v.title = "Degraded: " + project
 		v.context = append(v.context, "after "+took)
 		v.reason = clip(r.Reason)
@@ -49,6 +49,15 @@ func newView(m Message) view {
 		v.rows = append(v.rows, newRow(c))
 	}
 	return v
+}
+
+// healthyTitle tells a rollout that came up after failing from one that
+// went smoothly.
+func healthyTitle(r domain.Rollout) string {
+	if r.Recovered {
+		return "Recovered "
+	}
+	return "Deployed "
 }
 
 // logsFor points people at the first service that failed, or for a

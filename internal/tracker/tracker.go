@@ -23,6 +23,8 @@ type Tracker struct {
 	emit   Emit
 	seen   map[string]domain.Container
 	active map[string]*domain.Rollout
+	// recovering holds degraded Swarm rollouts that may still come good.
+	recovering map[string]*domain.Rollout
 }
 
 // New returns a Tracker that reports through emit.
@@ -32,6 +34,8 @@ func New(opts Options, emit Emit) *Tracker {
 		emit:   emit,
 		seen:   map[string]domain.Container{},
 		active: map[string]*domain.Rollout{},
+
+		recovering: map[string]*domain.Rollout{},
 	}
 }
 
@@ -50,49 +54,12 @@ func (t *Tracker) Handle(e Event) {
 		t.created(e)
 	case ActionUpdateStarted:
 		t.updateStarted(e)
+	case ActionTasksRunning, ActionTasksDown:
+		t.tasksChecked(e)
 	default:
 		if change := t.changeFor(e.Container); change != nil {
 			apply(change, e)
 		}
 	}
 	t.Tick(e.Time)
-}
-
-// Tick announces rollouts that have run for a while and finishes those that
-// are done. Call it regularly, since settling and deadlines need no event.
-func (t *Tracker) Tick(now time.Time) {
-	for project, r := range t.active {
-		r.Settle(now, t.opts.Settle)
-		status, reason := r.Evaluate(now, t.opts.Timing)
-		if status != domain.StatusProgressing {
-			r.Status, r.Reason, r.Finished = status, reason, now
-			delete(t.active, project)
-			t.publish(r)
-			continue
-		}
-		if !r.Announced && now.Sub(r.Started) >= t.opts.AnnounceAfter {
-			r.Announced, r.Reason = true, reason
-			t.publish(r)
-		}
-	}
-}
-
-func (t *Tracker) changeFor(c domain.Container) *domain.Change {
-	r, ok := t.active[c.Project]
-	if !ok {
-		return nil
-	}
-	return r.ChangeFor(c.ID)
-}
-
-// publish emits a copy of r carrying the labels of every service in its
-// project, read at the moment so a label change takes effect right away.
-func (t *Tracker) publish(r *domain.Rollout) {
-	r.LabelSets = r.LabelSets[:0]
-	for _, c := range t.seen {
-		if c.Project == r.Project && len(c.Labels) > 0 {
-			r.LabelSets = append(r.LabelSets, c.Labels)
-		}
-	}
-	t.emit(r.Clone())
 }
