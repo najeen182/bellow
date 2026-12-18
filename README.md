@@ -230,6 +230,7 @@ services:
     environment:
       CONTAINERS: 1
       EVENTS: 1
+      INFO: 1        # tells bellow whether the host runs Swarm
       SERVICES: 1    # Swarm only
       TASKS: 1       # Swarm only
     volumes:
