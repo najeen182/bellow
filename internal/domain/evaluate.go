@@ -39,26 +39,35 @@ func (r *Rollout) Settle(now time.Time, settle time.Duration) {
 }
 
 // Evaluate works out the rollout's status at now and, unless it is
-// healthy, the reason.
+// healthy, the reason. A failure decides the status, but the rollout only
+// ends once no other service is still starting, so the message shows how
+// each one ended rather than a snapshot from the moment of the failure.
 func (r *Rollout) Evaluate(now time.Time, t Timing) (Status, string) {
-	var failed, waiting []string
+	failed, waiting := r.outcomes(now, t.Settle)
+	switch {
+	case len(waiting) == 0 && len(failed) > 0:
+		return StatusDegraded, strings.Join(failed, ", ")
+	case len(waiting) == 0:
+		return StatusHealthy, ""
+	case now.Sub(r.Started) >= t.Deadline:
+		notReady := fmt.Sprintf("not ready after %s: %s", FormatDuration(t.Deadline), strings.Join(waiting, ", "))
+		return StatusDegraded, strings.Join(append(failed, notReady), ", ")
+	default:
+		return StatusProgressing, strings.Join(append(failed, "waiting for "+strings.Join(waiting, ", ")), ", ")
+	}
+}
+
+// outcomes lists the services that failed, with why, and those still
+// starting at now.
+func (r *Rollout) outcomes(now time.Time, settle time.Duration) (failed, waiting []string) {
 	for i := range r.Changes {
 		c := &r.Changes[i]
 		switch {
 		case c.Phase == PhaseFailed:
 			failed = append(failed, c.Service+" "+c.Detail)
-		case !c.Ready(now, t.Settle):
+		case !c.Ready(now, settle):
 			waiting = append(waiting, c.Service)
 		}
 	}
-	switch {
-	case len(failed) > 0:
-		return StatusDegraded, strings.Join(failed, ", ")
-	case len(waiting) == 0:
-		return StatusHealthy, ""
-	case now.Sub(r.Started) >= t.Deadline:
-		return StatusDegraded, fmt.Sprintf("not ready after %s: %s", FormatDuration(t.Deadline), strings.Join(waiting, ", "))
-	default:
-		return StatusProgressing, "waiting for " + strings.Join(waiting, ", ")
-	}
+	return failed, waiting
 }
