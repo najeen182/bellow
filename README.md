@@ -202,6 +202,11 @@ they heard about the failure. It gives up after `progress_deadline`, or
 when the stack is deployed again. A rolled-back update stays degraded. The
 update itself stays paused in Swarm until the next deploy.
 
+A one-off job, like a migration, belongs in `deploy.mode: replicated-job`.
+As a normal service it exits during the update, which Swarm counts as a
+failure even with exit 0, so the update pauses and bellow reports it as
+`exit 0` with that hint. Swarm also restarts it each time it exits.
+
 ## Labels
 
 | Label | Meaning |
