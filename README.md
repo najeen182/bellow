@@ -163,7 +163,7 @@ when it's degraded.
 |---|---|
 | `progressing` | The rollout is still going after `announce_after` (10s). Quick ones skip this and only send the result. |
 | `healthy` | Every changed service is up: its health check passed, or it has none and kept running for `settle` (30s), or it was a one-off job that exited 0. |
-| `degraded` | A changed service exited with an error or its health check failed, or the rollout wasn't done within `progress_deadline` (10m). |
+| `degraded` | A changed service exited with an error or its health check failed, or the rollout wasn't done within `progress_deadline` (10m). It's sent once the other changed services are up or failed too, so the message shows how each one ended. |
 
 Services recreated together in one project share one rollout. A forced
 redeploy with nothing changed (Portainer's redeploy, `up --force-recreate`)
