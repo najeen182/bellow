@@ -163,7 +163,7 @@ when it's degraded.
 |---|---|
 | `progressing` | The rollout is still going after `announce_after` (10s). Quick ones skip this and only send the result. |
 | `healthy` | Every changed service is up: its health check passed, or it has none and kept running for `settle` (30s), or it was a one-off job that exited 0. |
-| `degraded` | A changed service exited with an error or its health check failed, or the rollout wasn't done within `progress_deadline` (10m). |
+| `degraded` | A changed service exited with an error or its health check failed, or the rollout wasn't done within `progress_deadline` (10m). It's sent once the other changed services are up or failed too, so the message shows how each one ended. |
 
 Services recreated together in one project share one rollout. A forced
 redeploy with nothing changed (Portainer's redeploy, `up --force-recreate`)
@@ -201,6 +201,11 @@ update. That also goes to targets that only asked for `degraded`, since
 they heard about the failure. It gives up after `progress_deadline`, or
 when the stack is deployed again. A rolled-back update stays degraded. The
 update itself stays paused in Swarm until the next deploy.
+
+A one-off job, like a migration, belongs in `deploy.mode: replicated-job`.
+As a normal service it exits during the update, which Swarm counts as a
+failure even with exit 0, so the update pauses and bellow reports it as
+`exit 0` with that hint. Swarm also restarts it each time it exits.
 
 ## Labels
 

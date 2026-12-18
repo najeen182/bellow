@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/najeen182/bellow/internal/domain"
 	"github.com/najeen182/bellow/internal/tracker"
@@ -62,31 +61,4 @@ func (c *Client) CompleteService(ctx context.Context, e tracker.Event) (tracker.
 		}
 	}
 	return e, true, nil
-}
-
-// failure says why an update failed: the exit code of the task Swarm
-// blames when there is one, otherwise Swarm's own message.
-func (c *Client) failure(ctx context.Context, message string) string {
-	m := taskInMessage.FindStringSubmatch(message)
-	if m == nil {
-		return message
-	}
-	var task struct {
-		Status struct {
-			Err             string `json:"Err"`
-			ContainerStatus struct {
-				ExitCode int `json:"ExitCode"`
-			} `json:"ContainerStatus"`
-		} `json:"Status"`
-	}
-	if err := c.getJSON(ctx, fmt.Sprintf(taskPath, m[1]), nil, &task); err != nil {
-		return message
-	}
-	if code := task.Status.ContainerStatus.ExitCode; code != 0 {
-		return fmt.Sprintf("exited with code %d", code)
-	}
-	if task.Status.Err != "" {
-		return strings.TrimPrefix(task.Status.Err, "task: ")
-	}
-	return message
 }

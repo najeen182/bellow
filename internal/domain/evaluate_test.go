@@ -27,6 +27,14 @@ func TestEvaluate(t *testing.T) {
 			{Service: "web", Phase: PhaseReady},
 			{Service: "api", Phase: PhaseFailed, Detail: "exited with code 1"},
 		}, time.Second, StatusDegraded, "api exited with code 1"},
+		{"one failed, another still starting", []Change{
+			{Service: "web", Phase: PhaseStarting, Swarm: true},
+			{Service: "api", Phase: PhaseFailed, Detail: "exited with code 1"},
+		}, time.Second, StatusProgressing, "api exited with code 1, waiting for web"},
+		{"one failed, another past the deadline", []Change{
+			{Service: "web", Phase: PhaseStarting, Swarm: true},
+			{Service: "api", Phase: PhaseFailed, Detail: "exited with code 1"},
+		}, 11 * time.Minute, StatusDegraded, "api exited with code 1, not ready after 10m: web"},
 		{"deadline passed", []Change{{Service: "web", Phase: PhaseStarting, HasHealthcheck: true}}, 11 * time.Minute, StatusDegraded, "not ready after 10m: web"},
 	}
 	for _, tt := range tests {
