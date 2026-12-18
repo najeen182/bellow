@@ -19,8 +19,12 @@ const (
 )
 
 // Services lists Swarm services. A host that is not a Swarm manager has
-// none, which is not an error.
+// none, which is not an error. /info is asked first, so a socket proxy that
+// blocks services doesn't matter on a host without Swarm.
 func (c *Client) Services(ctx context.Context) ([]domain.Container, error) {
+	if c.knownNotManager(ctx) {
+		return nil, nil
+	}
 	var list []rawService
 	if err := c.getJSON(ctx, servicesPath, nil, &list); err != nil {
 		var se *StatusError

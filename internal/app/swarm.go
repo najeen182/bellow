@@ -18,7 +18,7 @@ const pausedCheckEvery = 5 * time.Second
 func (w *Watcher) services(ctx context.Context) []domain.Container {
 	services, err := w.Docker.Services(ctx)
 	if err != nil {
-		w.Log.Warn("can't list swarm services; on a swarm manager, allow SERVICES and TASKS in the socket proxy", "err", err)
+		w.Log.Warn("can't list swarm services; on a swarm manager, allow SERVICES and TASKS in the socket proxy, elsewhere allow INFO", "err", err)
 	}
 	return services
 }
