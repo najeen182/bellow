@@ -187,7 +187,8 @@ services:
 
 Here bellow follows Swarm's rolling update instead of the containers: a
 service is ready when Swarm completes its update, and degraded when the
-update pauses or rolls back, with the exit code of the task that failed.
+update pauses or rolls back, with the exit code of the task that failed,
+or Swarm's error when its container never started.
 How long Swarm watches each new task before moving on is the service's
 `update_config.monitor` (5s by default), so raise that for services that
 take a while to fail. A `stack deploy` that changes nothing sends nothing;
@@ -205,7 +206,9 @@ update itself stays paused in Swarm until the next deploy.
 A one-off job, like a migration, belongs in `deploy.mode: replicated-job`.
 As a normal service it exits during the update, which Swarm counts as a
 failure even with exit 0, so the update pauses and bellow reports it as
-`exit 0` with that hint. Swarm also restarts it each time it exits.
+`exit 0` with that hint. Swarm also restarts it each time it exits. It
+doesn't hold back a recovery: once the other services come up, `Recovered`
+still lists the job as `exit 0`.
 
 ## Labels
 
