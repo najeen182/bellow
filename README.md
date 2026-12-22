@@ -204,8 +204,11 @@ update itself stays paused in Swarm until the next deploy.
 
 A one-off job, like a migration, belongs in `deploy.mode: replicated-job`.
 As a normal service it exits during the update, which Swarm counts as a
-failure even with exit 0, so the update pauses and bellow reports it as
-`exit 0` with that hint. Swarm also restarts it each time it exits.
+failure even with exit 0. When that only pauses the update, bellow reports
+the service as `ready`, since the job is done; any other exit code is still
+a failure. With `failure_action: rollback` Swarm undoes the update, so that
+stays `degraded`. Swarm also restarts the job each time it exits, unless its
+`restart_policy.condition` is `on-failure` or `none`.
 
 ## Labels
 

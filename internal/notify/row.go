@@ -62,7 +62,7 @@ func state(c domain.Change) string {
 	}
 }
 
-// failedState shortens why a service failed: "exit 1", "exit 0",
+// failedState shortens why a service failed: "exit 1",
 // "unhealthy", "rolled back", or "failed" for anything else Swarm reports.
 func failedState(detail string) string {
 	switch {
@@ -72,8 +72,6 @@ func failedState(detail string) string {
 		return "exit " + strings.TrimPrefix(detail, exitPrefix)
 	case detail == detailUnhealthy:
 		return "unhealthy"
-	case detail == domain.DetailFinishedEarly:
-		return "exit 0"
 	default:
 		return "failed"
 	}

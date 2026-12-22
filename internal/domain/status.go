@@ -25,7 +25,8 @@ const (
 	PhaseFailed   Phase = "failed"
 )
 
-// DetailFinishedEarly says why a Swarm service failed when its task exited
-// 0. Swarm counts any task that stops during an update as a failure, which
-// is what a one-off job such as a migration does.
+// DetailFinishedEarly says that a Swarm service's task exited 0 during its
+// update. Swarm counts any task that stops then as a failure, which is what
+// a one-off job such as a migration does. It is only shown when that rolled
+// the update back; a paused one leaves the job done and counts as ready.
 const DetailFinishedEarly = "finished with exit 0 during the update; run it as a Swarm job (deploy.mode: replicated-job)"

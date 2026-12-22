@@ -44,7 +44,6 @@ func TestRow(t *testing.T) {
 		{"swarm updating", domain.Change{From: "web:1", To: "web:2", Swarm: true, Phase: domain.PhaseStarting}, "1 → 2", "updating"},
 		{"swarm rolled back", domain.Change{From: "web:1", To: "web:2", Swarm: true, Phase: domain.PhaseFailed, Detail: "rolled back, exited with code 3"}, "1 → 2", "rolled back"},
 		{"swarm other failure", domain.Change{From: "web:1", To: "web:2", Swarm: true, Phase: domain.PhaseFailed, Detail: "update paused"}, "1 → 2", "failed"},
-		{"swarm job finished", domain.Change{From: "m:1", To: "m:2", Swarm: true, Phase: domain.PhaseFailed, Detail: domain.DetailFinishedEarly}, "1 → 2", "exit 0"},
 		{"exit code", domain.Change{From: "web:1", To: "web:2", Phase: domain.PhaseFailed, Detail: "exited with code 137"}, "1 → 2", "exit 137"},
 		{"unhealthy", domain.Change{From: "web:1", To: "web:2", Phase: domain.PhaseFailed, Detail: "health check failing"}, "1 → 2", "unhealthy"},
 	}

@@ -40,7 +40,8 @@ func (c *Client) Services(ctx context.Context) ([]domain.Container, error) {
 }
 
 // CompleteService fills in a service event: the stack, labels and image,
-// the previous image when an update starts, and why it failed.
+// the previous image when an update starts, and why it failed. An update
+// that only paused because a one-off job finished counts as completed.
 func (c *Client) CompleteService(ctx context.Context, e tracker.Event) (tracker.Event, bool, error) {
 	var s rawService
 	if err := c.getJSON(ctx, fmt.Sprintf(servicePath, url.PathEscape(e.Container.ID)), nil, &s); err != nil {
@@ -58,6 +59,9 @@ func (c *Client) CompleteService(ctx context.Context, e tracker.Event) (tracker.
 		e.Detail = c.failure(ctx, s.UpdateStatus.Message)
 		if state == stateRollback {
 			e.Detail = "rolled back, " + e.Detail
+		}
+		if e.Paused && e.Detail == domain.DetailFinishedEarly {
+			e.Action, e.Detail, e.Paused = tracker.ActionUpdateCompleted, "", false
 		}
 	}
 	return e, true, nil
