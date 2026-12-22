@@ -21,6 +21,7 @@ func TestFailure(t *testing.T) {
 	}{
 		{"exit code", pausedMessage, `{"Status":{"State":"failed","Err":"task: non-zero exit (3)","ContainerStatus":{"ExitCode":3}}}`, "exited with code 3"},
 		{"error without exit code", pausedMessage, `{"Status":{"State":"rejected","Err":"task: no suitable node"}}`, "no suitable node"},
+		{"never started", pausedMessage, `{"Status":{"State":"failed","Err":"starting container failed: secret not found: db_password","ContainerStatus":{"ExitCode":128}}}`, "starting container failed: secret not found: db_password"},
 		{"job finished", pausedMessage, `{"Status":{"State":"complete","ContainerStatus":{"ExitCode":0}}}`, domain.DetailFinishedEarly},
 		{"still running", pausedMessage, `{"Status":{"State":"running"}}`, pausedMessage},
 		{"task can't be read", pausedMessage, "", pausedMessage},
