@@ -21,7 +21,7 @@ func (t *Tracker) Paused() []domain.Container {
 	var out []domain.Container
 	for _, r := range t.recovering {
 		for _, c := range r.Changes {
-			if c.Paused {
+			if c.WaitsToRecover() {
 				out = append(out, domain.Container{
 					ID: c.ContainerID, Name: c.Container, Project: r.Project,
 					Service: c.Service, Image: c.To, Swarm: true,
@@ -41,7 +41,7 @@ func (t *Tracker) tasksChecked(e Event) {
 	}
 	change := r.ChangeFor(e.Container.ID)
 	switch {
-	case change == nil || !change.Paused:
+	case change == nil || !change.WaitsToRecover():
 	case e.Action == ActionTasksDown:
 		change.RunningSince = time.Time{}
 	case change.RunningSince.IsZero():

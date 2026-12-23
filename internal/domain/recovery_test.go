@@ -16,6 +16,7 @@ func TestRecoverable(t *testing.T) {
 	exited := Change{Service: "web", Phase: PhaseFailed, Detail: "exited with code 1"}
 	ready := Change{Service: "db", Phase: PhaseReady}
 	waiting := Change{Service: "db", Phase: PhaseStarting}
+	job := Change{Service: "migrate", Swarm: true, Phase: PhaseFailed, Paused: true, Detail: DetailFinishedEarly}
 	tests := []struct {
 		name string
 		r    Rollout
@@ -23,6 +24,8 @@ func TestRecoverable(t *testing.T) {
 	}{
 		{"paused", degraded(paused, ready), true},
 		{"another failure", degraded(paused, exited), false},
+		{"paused next to a finished job", degraded(job, paused), true},
+		{"only a finished job", degraded(job, ready), false},
 		{"timed out", degraded(waiting), false},
 		{"healthy", Rollout{Status: StatusHealthy, Changes: []Change{paused}}, false},
 	}
@@ -50,6 +53,18 @@ func TestRecover(t *testing.T) {
 		if got != tt.want || (got && (r.Status != StatusHealthy || !r.Recovered || r.Changes[0].Phase != PhaseReady)) {
 			t.Errorf("%s: got %v, %+v", tt.name, got, r)
 		}
+	}
+}
+
+func TestRecoverPastFinishedJob(t *testing.T) {
+	job := Change{Service: "migrate", Phase: PhaseFailed, Paused: true, Detail: DetailFinishedEarly}
+	web := Change{Service: "web", Phase: PhaseFailed, Paused: true, RunningSince: r0}
+	r := degraded(job, web)
+	if !r.Recover(r0.Add(time.Minute), 30*time.Second) {
+		t.Fatalf("finished job held back recovery: %+v", r)
+	}
+	if r.Changes[0].Phase != PhaseFailed || r.Changes[1].Phase != PhaseReady {
+		t.Errorf("phases: %+v", r.Changes)
 	}
 }
 
